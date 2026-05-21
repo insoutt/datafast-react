@@ -14,6 +14,7 @@ import {
   getScriptUrl,
 } from '../utils/helpers.js';
 import { DTF_ORIGIN } from '../utils/constants.js';
+import { LoadingState } from './LoadingState.js';
 
 interface Props extends PropsWithChildren {
   checkoutId: string;
@@ -23,12 +24,15 @@ interface Props extends PropsWithChildren {
   title?: string;
   description?: string;
   rememberCard?: boolean;
-  rememberCardText?: string;
+  rememberCardLabel?: string;
+  rememberCardDescription?: string;
   amount?: number;
   type?: 'redirection' | 'inline';
   availableBrands?: Array<'VISA' | 'MASTER' | 'AMEX' | 'DINERS' | 'DISCOVER'>;
   config?: Omit<WpwlOptions, 'style'>;
   theme?: DatafastTheme;
+  loadingTitle?: string;
+  loadingDescription?: string;
   onResponsePayment?: (data: any) => void;
 }
 
@@ -41,27 +45,27 @@ export function Datafast({
   title = 'Información de pago2',
   description = 'Ingresa los datos de tu tarjeta',
   rememberCard = false,
-  rememberCardText = 'Recordar tarjeta para futuras compras',
+  rememberCardLabel = 'Recordar tarjeta para futuras compras',
+  rememberCardDescription = '',
   amount = 0,
   type = 'redirection',
   availableBrands = ['VISA', 'MASTER', 'AMEX'],
+  loadingTitle = 'Cargando formulario de pago',
+  loadingDescription = 'Esto puede tardar unos segundos.',
   onResponsePayment,
 }: Props) {
-  const [isLoading, setIsLoading] = useState<boolean>(false);
   const iframeResponse = useRef<HTMLIFrameElement | null>(null);
   const [showCheckout, setShowCheckout] = useState<boolean>(true);
 
   useEffect(() => {
     setConfig();
 
-    // const loadingObserver = setupLoading();
     const script = setupScript();
 
     window.addEventListener('message', onMessage, false);
 
     return () => {
       script.remove();
-      // loadingObserver.disconnect();
       window.removeEventListener('message', onMessage);
     };
   }, []);
@@ -183,9 +187,12 @@ export function Datafast({
                   <div class="wpwl--header">
                       <input id="remember" type="checkbox" name="createRegistration" class="wpwl--checkbox"/>
                       <label class="wpwl--remember-label" for="remember">
-                          ${rememberCardText}
+                          ${rememberCardLabel}
                       </label>
                   </div>
+                  <p class="wpwl--paragraph ${rememberCardDescription ? '' : 'df-hidden'}">
+                      ${rememberCardDescription}
+                  </p>
               </div>
           `;
           const form = document.querySelector('form.wpwl-form-card');
@@ -236,40 +243,6 @@ export function Datafast({
     }
   };
 
-  const setupLoading = () => {
-    const observer = new MutationObserver((mutations) => {
-      const container = document.getElementById('wpwl-registrations');
-      const spinner = container?.querySelector('.spinner');
-      if (spinner && !spinner.hasAttribute('data-modified')) {
-        setIsLoading(true);
-        console.log('Spinner detected', spinner);
-        spinner.setAttribute('data-modified', 'true');
-        // @ts-ignore
-        spinner.style.top = '45%';
-        spinner.innerHTML = `
-        <div class="df-flex df-items-center df-justify-center">
-          <div>
-            <div class="df-bg-white df-rounded-full df-p-8 dark:df-bg-zinc-900" role="status">
-              Cargando...
-            </div>
-          </div>
-        </div>
-        `;
-      } else if (!spinner) {
-        setIsLoading(false);
-        // console.log('Spinner not found');
-      }
-    });
-
-    // Start observing the document body for changes
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
-
-    return observer;
-  };
-
   const setupScript = () => {
     const script = document.createElement('script');
     script.src = getScriptUrl(isTest, checkoutId);
@@ -284,9 +257,8 @@ export function Datafast({
 
   return (
     <div className="dtf-root" style={buildThemeVars(theme) as CSSProperties}>
-      {isLoading && (
-        <div className="df-h-screen df-w-full df-absolute df-top-0 df-left-0 df-bg-black/50 df-z-50 df-flex df-items-center df-justify-center" />
-      )}
+              <LoadingState title={loadingTitle} description={loadingDescription} />
+
       {/* Checkout form */}
       {showCheckout && (
         <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
@@ -312,7 +284,9 @@ export function Datafast({
               onSubmit={onSubmit}
               className="paymentWidgets"
               data-brands={availableBrands.join(' ')}
-            />
+            >
+              <LoadingState title={loadingTitle} description={loadingDescription} />
+            </form>
           </div>
 
           {/* Order Summary */}
