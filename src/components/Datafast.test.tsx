@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { Datafast } from './Datafast.js';
 import { getScriptUrl } from '../utils/helpers.js';
 
@@ -75,5 +75,19 @@ describe('Datafast', () => {
     expect(container.querySelector('iframe#wp_iframe_response')).not.toBeNull();
     expect(getByText(/Total a pagar/)).toBeTruthy();
     expect(getByText(/\$\s*12\.50/)).toBeTruthy();
+  });
+
+  it('keeps the inline response iframe hidden until it has a url', () => {
+    const { container } = render(<Datafast {...baseProps} type="inline" />);
+    const iframe = container.querySelector(
+      'iframe#wp_iframe_response',
+    ) as HTMLIFrameElement;
+
+    expect(iframe.hidden).toBe(true);
+
+    iframe.setAttribute('src', 'https://example.com/callback?status=success');
+    fireEvent.load(iframe);
+
+    expect(iframe.hidden).toBe(false);
   });
 });

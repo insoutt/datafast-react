@@ -57,6 +57,7 @@ export function Datafast({
 }: Props) {
   const iframeResponse = useRef<HTMLIFrameElement | null>(null);
   const [showCheckout, setShowCheckout] = useState<boolean>(true);
+  const [showIframeResponse, setShowIframeResponse] = useState<boolean>(false);
   const [isDark, setIsDark] = useState<boolean>(false);
 
   const hasDarkTheme = Boolean(theme?.dark);
@@ -89,6 +90,46 @@ export function Datafast({
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
   }, [hasDarkTheme]);
+
+  useEffect(() => {
+    if (type !== 'inline') {
+      setShowIframeResponse(false);
+      return;
+    }
+
+    const iframe = iframeResponse.current;
+    if (!iframe) {
+      return;
+    }
+
+    let currentUrl = getIframeUrl(iframe);
+    setShowIframeResponse(Boolean(currentUrl));
+
+    const handleIframeLoad = () => {
+      const nextUrl = getIframeUrl(iframe);
+      if (!nextUrl || nextUrl === currentUrl) {
+        return;
+      }
+
+      currentUrl = nextUrl;
+      setShowIframeResponse(true);
+    };
+
+    iframe.addEventListener('load', handleIframeLoad);
+    return () => iframe.removeEventListener('load', handleIframeLoad);
+  }, [type]);
+
+  const getIframeUrl = (iframe: HTMLIFrameElement) => {
+    const normalizeUrl = (url?: string | null) =>
+      url && url !== 'about:blank' ? url : '';
+    const iframeSrc = normalizeUrl(iframe.getAttribute('src') || iframe.src);
+
+    try {
+      return normalizeUrl(iframe.contentWindow?.location.href) || iframeSrc;
+    } catch {
+      return iframeSrc;
+    }
+  };
 
   const setConfig = () => {
     const defaultConfig: WpwlOptions = {
@@ -328,7 +369,7 @@ export function Datafast({
       )}
 
       {type === 'inline' && (
-        <div>
+        <div className={showIframeResponse ? 'df-block' : 'df-hidden'}>
           <iframe
             ref={iframeResponse}
             name="wp_iframe_response"
