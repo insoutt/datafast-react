@@ -82,12 +82,13 @@ describe('Datafast', () => {
     const iframe = container.querySelector(
       'iframe#wp_iframe_response',
     ) as HTMLIFrameElement;
+    const iframeWrapper = iframe.parentElement;
 
-    expect(iframe.hidden).toBe(true);
+    expect(iframeWrapper?.classList.contains('df-hidden')).toBe(true);
 
     iframe.setAttribute('src', 'https://example.com/callback?status=success');
     fireEvent.load(iframe);
 
-    expect(iframe.hidden).toBe(false);
+    expect(iframeWrapper?.classList.contains('df-block')).toBe(true);
   });
 });
