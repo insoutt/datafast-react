@@ -257,8 +257,6 @@ export function Datafast({
 
   return (
     <div className="dtf-root" style={buildThemeVars(theme) as CSSProperties}>
-              <LoadingState title={loadingTitle} description={loadingDescription} />
-
       {/* Checkout form */}
       {showCheckout && (
         <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
