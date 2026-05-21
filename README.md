@@ -20,21 +20,24 @@ Renderiza el formulario de pago de Datafast y carga el script remoto. Soporta mo
 
 #### Props
 
-| Prop               | Tipo                        | Requerido | Default                                 | Descripción                                                           |
-| ------------------ | --------------------------- | --------- | --------------------------------------- | --------------------------------------------------------------------- |
-| `checkoutId`       | `string`                    | Sí        | —                                       | ID de pago generado en el backend.                                    |
-| `callbackUrl`      | `string`                    | Sí        | —                                       | URL de retorno del pago. En modo `inline` se carga dentro del iframe. |
-| `title`            | `string`                    | No        | `Información de pago`                   | Título del encabezado.                                                |
-| `description`      | `string`                    | No        | `Ingresa los datos de tu tarjeta`       | Texto descriptivo del encabezado.                                     |
-| `rememberCard`     | `boolean`                   | No        | `false`                                 | Muestra el checkbox para recordar tarjeta.                            |
-| `rememberCardText` | `string`                    | No        | `Recordar tarjeta para futuras compras` | Etiqueta del checkbox de recordar tarjeta.                            |
-| `amount`           | `number`                    | No        | `0`                                     | Muestra el resumen “Total a pagar” cuando es mayor a 0.               |
-| `onReady`          | `() => void`                | No        | —                                       | Callback cuando el widget está listo.                                 |
-| `onError`          | `(error: any) => void`      | No        | —                                       | Callback ante error del widget.                                       |
-| `type`             | `'redirection' \| 'inline'` | No        | `redirection`                           | Modo de respuesta del pago. `inline` muestra un iframe.               |
-| `availableBrands`  | `string[]`                  | No        | `['VISA','MASTER','AMEX']`              | Marcas de tarjeta disponibles para el widget.                         |
-| `config`           | `Omit<WpwlOptions,'style'>` | No        | —                                       | Opciones avanzadas de WPWL (labels, callbacks, etc).                  |
-| `isTest`           | `boolean`                   | No        | `true`                                  | Usa el script de entorno de pruebas.                                  |
+| Prop                      | Tipo                        | Requerido | Default                                 | Descripción                                                                                            |
+| ------------------------- | --------------------------- | --------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `checkoutId`              | `string`                    | Sí        | —                                       | ID de pago generado en el backend.                                                                     |
+| `callbackUrl`             | `string`                    | Sí        | —                                       | URL de retorno del pago. En modo `inline` se carga dentro del iframe.                                  |
+| `title`                   | `string`                    | No        | `Información de pago`                   | Título del encabezado.                                                                                 |
+| `description`             | `string`                    | No        | `Ingresa los datos de tu tarjeta`       | Texto descriptivo del encabezado.                                                                      |
+| `rememberCard`            | `boolean`                   | No        | `false`                                 | Muestra el checkbox para recordar tarjeta.                                                             |
+| `rememberCardLabel`       | `string`                    | No        | `Recordar tarjeta para futuras compras` | Etiqueta del checkbox de recordar tarjeta.                                                             |
+| `rememberCardDescription` | `string`                    | No        | `''`                                    | Texto de ayuda opcional debajo del checkbox de recordar tarjeta.                                       |
+| `amount`                  | `number`                    | No        | `0`                                     | Muestra el resumen “Total a pagar” cuando es mayor a 0.                                                |
+| `type`                    | `'redirection' \| 'inline'` | No        | `redirection`                           | Modo de respuesta del pago. `inline` muestra un iframe.                                                |
+| `availableBrands`         | `string[]`                  | No        | `['VISA','MASTER','AMEX']`              | Marcas de tarjeta disponibles para el widget.                                                          |
+| `theme`                   | `DatafastTheme`             | No        | —                                       | Personaliza los colores del componente. Ver [Personalización de colores](#personalización-de-colores). |
+| `config`                  | `Omit<WpwlOptions,'style'>` | No        | —                                       | Opciones avanzadas de WPWL (labels, callbacks como `onReady`/`onError`, etc).                          |
+| `loadingTitle`            | `string`                    | No        | `Cargando formulario de pago`           | Título del estado de carga.                                                                            |
+| `loadingDescription`      | `string`                    | No        | `Esto puede tardar unos segundos.`      | Descripción del estado de carga.                                                                       |
+| `onResponsePayment`       | `(data: any) => void`       | No        | —                                       | Callback cuando se recibe la respuesta del pago.                                                       |
+| `isTest`                  | `boolean`                   | No        | `true`                                  | Usa el script de entorno de pruebas.                                                                   |
 
 #### Ejemplo mínimo
 
@@ -48,6 +51,60 @@ import { Datafast } from '@insoutt/datafast-react';
   availableBrands={['VISA', 'MASTER']}
 />;
 ```
+
+#### Personalización de colores
+
+`Datafast` acepta la prop `theme` para personalizar los colores del formulario. Cada token se aplica tanto a la interfaz de React como a los elementos del widget de Datafast (`.wpwl-*`).
+
+```tsx
+import { Datafast, type DatafastTheme } from '@insoutt/datafast-react';
+
+const theme: DatafastTheme = {
+  background: '#ffffff',
+  text: '#0f172a',
+  border: '#e2e8f0',
+  buttonBackground: '#2563eb',
+  buttonText: '#ffffff',
+  fieldBackground: '#f1f5f9',
+  // Modo oscuro (opcional)
+  dark: {
+    background: '#0f172a',
+    buttonBackground: '#3b82f6',
+  },
+};
+
+<Datafast checkoutId={checkoutId} callbackUrl="..." theme={theme} />;
+```
+
+Todos los tokens son opcionales y aceptan cualquier color CSS (`string`). Lo que no definas conserva el valor por defecto.
+
+| Token                          | Descripción                                                                       |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `background`                   | Fondo de la tarjeta.                                                              |
+| `text`                         | Color de texto principal (títulos, montos).                                       |
+| `mutedText`                    | Texto secundario (descripciones, ayudas).                                         |
+| `border`                       | Color de bordes de la tarjeta, separador y formulario.                            |
+| `buttonBackground`             | Fondo del botón de pago.                                                          |
+| `buttonText`                   | Texto del botón de pago.                                                          |
+| `registrationButtonBackground` | Fondo del botón “Pagar con otra tarjeta” (visible cuando hay tarjetas guardadas). |
+| `registrationButtonText`       | Texto del botón “Pagar con otra tarjeta”.                                         |
+| `fieldBackground`              | Fondo de los campos de entrada.                                                   |
+| `fieldText`                    | Color del texto de los campos.                                                    |
+| `dark`                         | Objeto con los mismos tokens; se aplica en modo oscuro (ver abajo).               |
+
+##### Modo oscuro
+
+El modo oscuro es opt-in y depende de la clave `dark`:
+
+- **Sin `dark`:** el componente permanece siempre en modo claro, aunque el sistema operativo use tema oscuro.
+- **Con `dark`:** el componente sigue la preferencia del sistema (`prefers-color-scheme`) y aplica los colores de `dark` cuando el SO está en modo oscuro.
+- Usa `dark: {}` (objeto vacío) para activar el modo oscuro con la paleta oscura por defecto.
+
+Cualquier token que no definas dentro de `dark` usa su valor oscuro por defecto.
+
+##### Limitación
+
+Los campos de número de tarjeta y CVV se renderizan dentro de iframes de origen cruzado, por lo que el color del texto que se escribe en ellos no es personalizable. El fondo sí respeta `fieldBackground` y el color del placeholder se toma de `mutedText`.
 
 ### PaymentButton
 
