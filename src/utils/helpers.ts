@@ -1,8 +1,8 @@
+import type { WpwlOptions } from '../types/wpwl.js';
 import { BASE_URL_PROD, BASE_URL_TEST } from './constants.js';
 import type {
   DatafastTheme,
   DatafastThemeColors,
-  WpwlOptions,
 } from './types.js';
 
 export const getScriptUrl = (isTest: boolean, checkoutId: string) => {

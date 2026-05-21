@@ -6,7 +6,7 @@ import {
   type PropsWithChildren,
 } from 'react';
 import ShieldCheck from '../icons/ShieldCheck.js';
-import type { DatafastTheme, WpwlOptions } from '../utils/types.js';
+import type { DatafastTheme } from '../utils/types.js';
 import {
   buildIframeStyles,
   buildThemeVars,
@@ -15,6 +15,7 @@ import {
 } from '../utils/helpers.js';
 import { DTF_ORIGIN } from '../utils/constants.js';
 import { LoadingState } from './LoadingState.js';
+import type { WpwlOptions } from '../types/wpwl.js';
 
 interface Props extends PropsWithChildren {
   checkoutId: string;
