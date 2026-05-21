@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.3.0
+
+### Minor Changes
+
+- 434c24b: Agregar tema para perzonalizar componente
+
 ## 2.2.0
 
 ### Minor Changes
