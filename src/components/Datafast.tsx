@@ -17,6 +17,7 @@ import { DTF_ORIGIN } from '../utils/constants.js';
 import { LoadingState } from './LoadingState.js';
 import type { WpwlOptions } from '../types/wpwl.js';
 
+export type Brands = 'VISA' | 'MASTER' | 'AMEX' | 'DINERS' | 'DISCOVER';
 interface Props extends PropsWithChildren {
   checkoutId: string;
   callbackUrl: string;
@@ -29,7 +30,7 @@ interface Props extends PropsWithChildren {
   rememberCardDescription?: string;
   amount?: number;
   type?: 'redirection' | 'inline';
-  availableBrands?: Array<'VISA' | 'MASTER' | 'AMEX' | 'DINERS' | 'DISCOVER'>;
+  availableBrands?: Array<Brands>;
   config?: Omit<WpwlOptions, 'style'>;
   theme?: DatafastTheme;
   loadingTitle?: string;
