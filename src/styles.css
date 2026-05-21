@@ -204,7 +204,8 @@ input[name='registrationId'] {
 }
 
 .wpwl--paragraph {
-  @apply df-text-xs df-text-gray-600 df-mb-0;
+  @apply df-text-xs df-text-gray-600 df-mb-2;
+  color: var(--dtf-muted-text);
 }
 
 .wpwl--checkbox {
