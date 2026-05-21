@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.3.2
+
+### Patch Changes
+
+- c7211d0: Exportar type Brands
+
 ## 2.3.1
 
 ### Patch Changes
