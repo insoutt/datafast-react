@@ -17,7 +17,10 @@
   --dtf-button-bg: var(--dtf-l-button-bg, #27272a);
   --dtf-button-text: var(--dtf-l-button-text, #ffffff);
   --dtf-registration-button-bg: var(--dtf-l-registration-button-bg, #f3f4f6);
-  --dtf-registration-button-text: var(--dtf-l-registration-button-text, #000000);
+  --dtf-registration-button-text: var(
+    --dtf-l-registration-button-text,
+    #000000
+  );
   --dtf-field-bg: var(--dtf-l-field-bg, #f3f4f6);
   --dtf-field-text: var(--dtf-l-field-text, #000000);
 }
@@ -32,7 +35,10 @@
   --dtf-button-bg: var(--dtf-d-button-bg, #e5e7eb);
   --dtf-button-text: var(--dtf-d-button-text, #18181b);
   --dtf-registration-button-bg: var(--dtf-d-registration-button-bg, #f3f4f6);
-  --dtf-registration-button-text: var(--dtf-d-registration-button-text, #000000);
+  --dtf-registration-button-text: var(
+    --dtf-d-registration-button-text,
+    #000000
+  );
   --dtf-field-bg: var(--dtf-d-field-bg, #f3f4f6);
   --dtf-field-text: var(--dtf-d-field-text, #1f2937);
 }

@@ -105,11 +105,11 @@ export type WpwlOptions = {
    * Provides configuration options for the browser.
    */
   browser?: {
-      /**
-       * Dimensions of the challenge window displayed during 3D Secure 2 authentication.
-       * @default 5
-       */
-      threeDChallengeWindow?: number;
+    /**
+     * Dimensions of the challenge window displayed during 3D Secure 2 authentication.
+     * @default 5
+     */
+    threeDChallengeWindow?: number;
   };
 
   /**
@@ -211,7 +211,7 @@ export type WpwlOptions = {
    * @example
    * brandDetectionType: "binlist"
    */
-  brandDetectionType?: "regex" | "binlist";
+  brandDetectionType?: 'regex' | 'binlist';
 
   /**
    * Determines whether to display the BIC field for the DIRECTDEBIT_SEPA brand.
@@ -242,12 +242,12 @@ export type WpwlOptions = {
    * }
    */
   billingAddress?: {
-      country: string;
-      state: string;
-      city: string;
-      postcode: string;
-      street1: string;
-      street2?: string;
+    country: string;
+    state: string;
+    city: string;
+    postcode: string;
+    street1: string;
+    street2?: string;
   };
 
   /**
@@ -264,12 +264,12 @@ export type WpwlOptions = {
    * }
    */
   mandatoryBillingFields?: {
-      country: boolean;
-      state: boolean;
-      city: boolean;
-      postcode: boolean;
-      street1: boolean;
-      street2?: boolean;
+    country: boolean;
+    state: boolean;
+    city: boolean;
+    postcode: boolean;
+    street1: boolean;
+    street2?: boolean;
   };
 
   /**
@@ -361,9 +361,9 @@ export type WpwlOptions = {
    * ```
    */
   onDetectBrand?: (
-      brands: string[],
-      activeBrand: string | undefined,
-      cardClassParameter: string
+    brands: string[],
+    activeBrand: string | undefined,
+    cardClassParameter: string,
   ) => void;
 
   /**
@@ -622,7 +622,7 @@ export type WpwlOptions = {
    * Sets available countries for SOFORT Uberweisung.
    */
   sofortCountries?: {
-      [countryCode: string]: string;
+    [countryCode: string]: string;
   };
 
   /**
@@ -796,5 +796,4 @@ export type WpwlOptions = {
   };
 
   onChangeBrand?: (brand: string) => void;
-
-}
+};

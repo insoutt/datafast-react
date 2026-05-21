@@ -306,7 +306,10 @@ export function Datafast({
               className="paymentWidgets"
               data-brands={availableBrands.join(' ')}
             >
-              <LoadingState title={loadingTitle} description={loadingDescription} />
+              <LoadingState
+                title={loadingTitle}
+                description={loadingDescription}
+              />
             </form>
           </div>
 
