@@ -22,19 +22,19 @@
   --dtf-field-text: var(--dtf-l-field-text, #000000);
 }
 
-@media (prefers-color-scheme: dark) {
-  .dtf-root {
-    --dtf-background: var(--dtf-d-background, #18181b);
-    --dtf-text: var(--dtf-d-text, #ffffff);
-    --dtf-muted-text: var(--dtf-d-muted-text, #a1a1aa);
-    --dtf-border: var(--dtf-d-border, #3f3f46);
-    --dtf-button-bg: var(--dtf-d-button-bg, #e5e7eb);
-    --dtf-button-text: var(--dtf-d-button-text, #18181b);
-    --dtf-registration-button-bg: var(--dtf-d-registration-button-bg, #f3f4f6);
-    --dtf-registration-button-text: var(--dtf-d-registration-button-text, #000000);
-    --dtf-field-bg: var(--dtf-d-field-bg, #f3f4f6);
-    --dtf-field-text: var(--dtf-d-field-text, #1f2937);
-  }
+/* Dark palette — applied only when the component adds `.dtf-dark`
+   (i.e. a `theme.dark` object was supplied and the OS prefers dark). */
+.dtf-root.dtf-dark {
+  --dtf-background: var(--dtf-d-background, #18181b);
+  --dtf-text: var(--dtf-d-text, #ffffff);
+  --dtf-muted-text: var(--dtf-d-muted-text, #a1a1aa);
+  --dtf-border: var(--dtf-d-border, #3f3f46);
+  --dtf-button-bg: var(--dtf-d-button-bg, #e5e7eb);
+  --dtf-button-text: var(--dtf-d-button-text, #18181b);
+  --dtf-registration-button-bg: var(--dtf-d-registration-button-bg, #f3f4f6);
+  --dtf-registration-button-text: var(--dtf-d-registration-button-text, #000000);
+  --dtf-field-bg: var(--dtf-d-field-bg, #f3f4f6);
+  --dtf-field-text: var(--dtf-d-field-text, #1f2937);
 }
 
 /* React shell */

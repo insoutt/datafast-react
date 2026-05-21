@@ -57,6 +57,9 @@ export function Datafast({
 }: Props) {
   const iframeResponse = useRef<HTMLIFrameElement | null>(null);
   const [showCheckout, setShowCheckout] = useState<boolean>(true);
+  const [isDark, setIsDark] = useState<boolean>(false);
+
+  const hasDarkTheme = Boolean(theme?.dark);
 
   useEffect(() => {
     setConfig();
@@ -70,6 +73,22 @@ export function Datafast({
       window.removeEventListener('message', onMessage);
     };
   }, []);
+
+  // Dark mode is opt-in: only follow the OS scheme when a `theme.dark`
+  // object was supplied. Without it the component stays in light mode.
+  useEffect(() => {
+    if (!hasDarkTheme || typeof window === 'undefined' || !window.matchMedia) {
+      setIsDark(false);
+      return;
+    }
+
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = () => setIsDark(query.matches);
+
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [hasDarkTheme]);
 
   const setConfig = () => {
     const defaultConfig: WpwlOptions = {
@@ -257,7 +276,10 @@ export function Datafast({
   };
 
   return (
-    <div className="dtf-root" style={buildThemeVars(theme) as CSSProperties}>
+    <div
+      className={isDark ? 'dtf-root dtf-dark' : 'dtf-root'}
+      style={buildThemeVars(theme) as CSSProperties}
+    >
       {/* Checkout form */}
       {showCheckout && (
         <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
