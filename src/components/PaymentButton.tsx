@@ -90,7 +90,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
               role="dialog"
               aria-modal="true"
               aria-label="Checkout"
-              className="df-relative df-flex df-h-[min(90vh,700px)] df-w-full df-max-w-lg df-flex-col df-overflow-hidden df-rounded-lg df-bg-white df-shadow-lg df-border df-border-white"
+              className="df-relative df-flex df-h-[95vh] df-w-full df-max-w-lg df-flex-col df-overflow-hidden df-rounded-lg df-bg-white df-shadow-lg df-border df-border-white"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="df-flex df-items-center df-justify-end">
