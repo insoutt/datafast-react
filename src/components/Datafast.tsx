@@ -44,7 +44,7 @@ export function Datafast({
   callbackUrl,
   config,
   theme,
-  title = 'Información de pago2',
+  title = 'Información de pago',
   description = 'Ingresa los datos de tu tarjeta',
   rememberCard = false,
   rememberCardLabel = 'Recordar tarjeta para futuras compras',
