@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.3.1
+
+### Patch Changes
+
+- 59ef4bd: Ocultar iframe cuando no se obtenga la respuesta
+
 ## 2.3.0
 
 ### Minor Changes
