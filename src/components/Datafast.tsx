@@ -1,7 +1,18 @@
-import { useEffect, useRef, useState, type PropsWithChildren } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PropsWithChildren,
+} from 'react';
 import ShieldCheck from '../icons/ShieldCheck.js';
-import type { WpwlOptions } from '../utils/types.js';
-import { getInnerText, getScriptUrl } from '../utils/helpers.js';
+import type { DatafastTheme, WpwlOptions } from '../utils/types.js';
+import {
+  buildIframeStyles,
+  buildThemeVars,
+  getInnerText,
+  getScriptUrl,
+} from '../utils/helpers.js';
 import { DTF_ORIGIN } from '../utils/constants.js';
 
 interface Props extends PropsWithChildren {
@@ -17,6 +28,7 @@ interface Props extends PropsWithChildren {
   type?: 'redirection' | 'inline';
   availableBrands?: Array<'VISA' | 'MASTER' | 'AMEX' | 'DINERS' | 'DISCOVER'>;
   config?: Omit<WpwlOptions, 'style'>;
+  theme?: DatafastTheme;
   onResponsePayment?: (data: any) => void;
 }
 
@@ -25,7 +37,8 @@ export function Datafast({
   isTest = true,
   callbackUrl,
   config,
-  title = 'Información de pago',
+  theme,
+  title = 'Información de pago2',
   description = 'Ingresa los datos de tu tarjeta',
   rememberCard = false,
   rememberCardText = 'Recordar tarjeta para futuras compras',
@@ -78,10 +91,16 @@ export function Datafast({
       ...config,
     };
 
+    const iframeStyles = {
+      ...buildIframeStyles(theme),
+      ...config?.iframeStyles,
+    };
+
     // @ts-ignore
     window.wpwlOptions = {
       ...customConfig,
       style: 'plain',
+      ...(Object.keys(iframeStyles).length > 0 ? { iframeStyles } : {}),
       onReady: (
         data: {
           containerKey: string;
@@ -264,23 +283,21 @@ export function Datafast({
   };
 
   return (
-    <>
+    <div className="dtf-root" style={buildThemeVars(theme) as CSSProperties}>
       {isLoading && (
         <div className="df-h-screen df-w-full df-absolute df-top-0 df-left-0 df-bg-black/50 df-z-50 df-flex df-items-center df-justify-center" />
       )}
       {/* Checkout form */}
       {showCheckout && (
-        <div className="df-w-full df-max-w-lg df-rounded-lg df-border df-border-zinc-200 dark:df-border-zinc-700 df-bg-white dark:df-bg-zinc-900 dark:df-text-white">
+        <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
           {/* Header */}
-          <div className="df-border-b df-border-zinc-200 dark:df-border-zinc-700 df-p-6">
+          <div className="dtf-divider df-border-b df-p-6">
             <div className="df-flex df-items-center df-justify-between">
               <div>
-                <h2 className="df-text-lg df-font-semibold df-tracking-tight dark:df-text-white">
+                <h2 className="df-text-lg df-font-semibold df-tracking-tight">
                   {title}
                 </h2>
-                <p className="df-mt-1 df-text-sm df-text-muted-foreground dark:df-text-white">
-                  {description}
-                </p>
+                <p className="dtf-muted df-mt-1 df-text-sm">{description}</p>
               </div>
               <div className="df-flex df-items-center df-gap-1 df-rounded-full df-bg-zinc-100 dark:df-bg-zinc-700 df-px-3 df-py-1.5 df-text-xs df-text-muted-foreground">
                 <ShieldCheck className="df-size-3.5 df-text-green-600" />
@@ -302,9 +319,7 @@ export function Datafast({
           {amount > 0 && (
             <div className="df-rounded-lg df-bg-gray-50 df-p-4 dark:df-bg-gray-800">
               <div className="df-flex df-items-center df-justify-between">
-                <span className="df-text-sm df-text-muted-foreground">
-                  Total a pagar:
-                </span>
+                <span className="dtf-muted df-text-sm">Total a pagar:</span>
                 <span className="df-text-xl df-font-semibold df-text-foreground dark:df-text-white">
                   ${amount.toFixed(2)}
                 </span>
@@ -323,6 +338,6 @@ export function Datafast({
           ></iframe>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -169,6 +169,34 @@ export interface WpwlOptions {
   };
 }
 
+export interface DatafastThemeColors {
+  /** Main card surface background. */
+  background?: string;
+  /** Primary text color (titles, amounts). */
+  text?: string;
+  /** Secondary/muted text color (descriptions, hints). */
+  mutedText?: string;
+  /** Border color for the card, divider and form. */
+  border?: string;
+  /** Payment (submit) button background. */
+  buttonBackground?: string;
+  /** Payment (submit) button text color. */
+  buttonText?: string;
+  /** "Pay with another card" button background (shown when saved cards exist). */
+  registrationButtonBackground?: string;
+  /** "Pay with another card" button text color. */
+  registrationButtonText?: string;
+  /** Input field background. */
+  fieldBackground?: string;
+  /** Input field text color. */
+  fieldText?: string;
+}
+
+export interface DatafastTheme extends DatafastThemeColors {
+  /** Color overrides applied automatically under `prefers-color-scheme: dark`. */
+  dark?: DatafastThemeColors;
+}
+
 export type MessageStatus = 'success' | 'error' | 'ping';
 export interface Message {
   status: MessageStatus;

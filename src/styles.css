@@ -1,29 +1,96 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------ *
+ * Theme tokens                                                       *
+ * Defaults reproduce the original zinc/gray palette. The `theme` prop *
+ * sets --dtf-l-* (light) / --dtf-d-* (dark) inline on .dtf-root, and  *
+ * dark values are picked automatically via prefers-color-scheme.      *
+ * ------------------------------------------------------------------ */
+.dtf-root {
+  display: contents;
+
+  --dtf-background: var(--dtf-l-background, #ffffff);
+  --dtf-text: var(--dtf-l-text, #000000);
+  --dtf-muted-text: var(--dtf-l-muted-text, #71717a);
+  --dtf-border: var(--dtf-l-border, #e4e4e7);
+  --dtf-button-bg: var(--dtf-l-button-bg, #27272a);
+  --dtf-button-text: var(--dtf-l-button-text, #ffffff);
+  --dtf-registration-button-bg: var(--dtf-l-registration-button-bg, #f3f4f6);
+  --dtf-registration-button-text: var(--dtf-l-registration-button-text, #000000);
+  --dtf-field-bg: var(--dtf-l-field-bg, #f3f4f6);
+  --dtf-field-text: var(--dtf-l-field-text, #000000);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dtf-root {
+    --dtf-background: var(--dtf-d-background, #18181b);
+    --dtf-text: var(--dtf-d-text, #ffffff);
+    --dtf-muted-text: var(--dtf-d-muted-text, #a1a1aa);
+    --dtf-border: var(--dtf-d-border, #3f3f46);
+    --dtf-button-bg: var(--dtf-d-button-bg, #e5e7eb);
+    --dtf-button-text: var(--dtf-d-button-text, #18181b);
+    --dtf-registration-button-bg: var(--dtf-d-registration-button-bg, #f3f4f6);
+    --dtf-registration-button-text: var(--dtf-d-registration-button-text, #000000);
+    --dtf-field-bg: var(--dtf-d-field-bg, #f3f4f6);
+    --dtf-field-text: var(--dtf-d-field-text, #1f2937);
+  }
+}
+
+/* React shell */
+.dtf-card {
+  background-color: var(--dtf-background);
+  border-color: var(--dtf-border);
+  color: var(--dtf-text);
+}
+
+.dtf-divider {
+  border-color: var(--dtf-border);
+}
+
+.dtf-muted {
+  color: var(--dtf-muted-text);
+}
+
 /* WPWL Styles */
 .wpwl-form {
   @apply df-mb-2 df-max-w-full;
 }
 .wpwl-form-card {
-  @apply df-py-2 df-px-4 df-rounded-lg df-border !df-border-zinc-200 dark:!df-bg-zinc-900;
+  @apply df-py-2 df-px-4 df-rounded-lg df-border dark:!df-bg-zinc-900;
+  border-color: var(--dtf-border);
 }
 
-.wpwl-button-pay {
-  @apply df-bg-zinc-800 df-rounded-lg df-border-black df-w-full;
-  @apply hover:df-border-zinc-700;
-  @apply hover:dark:df-bg-gray-400 hover:dark:df-text-zinc-900;
-  @apply dark:df-bg-gray-200 dark:df-text-zinc-900;
+/* Payment (submit) button */
+.wpwl-button-pay:not([data-action]) {
+  @apply df-border df-rounded-lg df-border-gray-800 df-w-full;
+  background-color: var(--dtf-button-bg);
+  color: var(--dtf-button-text);
 }
 
-.wpwl-button-pay[disabled] {
-  @apply df-border-0 df-bg-zinc-800/80 hover:df-bg-zinc-800/80;
-  @apply dark:df-bg-gray-200/80 hover:dark:df-bg-gray-200/80;
+.wpwl-button-pay:not([data-action]):hover {
+  filter: brightness(0.92);
 }
 
-button[data-action='show-initial-forms'] {
-  @apply hover:df-bg-gray-200 hover:df-text-gray-800;
-  @apply df-bg-gray-100 df-border df-border-dashed df-border-gray-300 df-text-foreground df-py-4;
+.wpwl-button-pay:not([data-action])[disabled] {
+  @apply df-border-0;
+  opacity: 0.8;
+}
+
+.wpwl-button-pay:not([data-action])[disabled]:hover {
+  filter: none;
+}
+
+/* Registrations button — "Pagar con otra tarjeta" */
+.wpwl-button-pay[data-action='show-initial-forms'] {
+  @apply df-rounded-lg df-w-full df-border df-border-dashed df-py-4;
+  background-color: var(--dtf-registration-button-bg);
+  border-color: var(--dtf-border);
+  color: var(--dtf-registration-button-text);
+}
+
+.wpwl-button-pay[data-action='show-initial-forms']:hover {
+  filter: brightness(0.96);
 }
 
 .wpwl-has-error ~ .wpwl-hint {
@@ -38,7 +105,9 @@ button[data-action='show-initial-forms'] {
 
 /* Inputs */
 .wpwl-control {
-  @apply df-border-0 df-rounded-lg df-pl-2 df-py-2 df-bg-gray-100 dark:df-text-gray-800;
+  @apply df-border-0 df-rounded-lg df-pl-2 df-py-2;
+  background-color: var(--dtf-field-bg);
+  color: var(--dtf-field-text);
 }
 
 .wpwl-label,
