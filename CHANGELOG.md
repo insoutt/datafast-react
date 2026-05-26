@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.1
+
+### Patch Changes
+
+- 4dd07ce: Actualizar URL de produccion
+
 ## 2.4.0
 
 ### Minor Changes
