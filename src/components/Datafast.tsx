@@ -18,44 +18,78 @@ import { LoadingState } from './LoadingState.js';
 import type { WpwlOptions } from '../types/wpwl.js';
 
 export type Brands = 'VISA' | 'MASTER' | 'AMEX' | 'DINERS' | 'DISCOVER';
-interface Props extends PropsWithChildren {
+interface BaseDatafastProps extends PropsWithChildren {
   checkoutId: string;
   callbackUrl: string;
-
   isTest?: boolean;
   title?: string;
   description?: string;
-  rememberCard?: boolean;
-  rememberCardLabel?: string;
-  rememberCardDescription?: string;
-  amount?: number;
   type?: 'redirection' | 'inline';
   availableBrands?: Array<Brands>;
-  config?: Omit<WpwlOptions, 'style'>;
   theme?: DatafastTheme;
   loadingTitle?: string;
   loadingDescription?: string;
   onResponsePayment?: (data: any) => void;
 }
 
-export function Datafast({
-  checkoutId,
-  isTest = true,
-  callbackUrl,
-  config,
-  theme,
-  title = 'Información de pago',
-  description = 'Ingresa los datos de tu tarjeta',
-  rememberCard = false,
-  rememberCardLabel = 'Recordar tarjeta para futuras compras',
-  rememberCardDescription = '',
-  amount = 0,
-  type = 'redirection',
-  availableBrands = ['VISA', 'MASTER', 'AMEX'],
-  loadingTitle = 'Cargando formulario de pago',
-  loadingDescription = 'Esto puede tardar unos segundos.',
-  onResponsePayment,
-}: Props) {
+interface CheckoutProps extends BaseDatafastProps {
+  action?: 'checkout';
+  amount?: number;
+  rememberCard?: boolean;
+  rememberCardLabel?: string;
+  rememberCardDescription?: string;
+  config?: Omit<WpwlOptions, 'style'>;
+
+}
+
+interface RegistrationProps extends BaseDatafastProps {
+  action: 'registration';
+  config?: Omit<WpwlOptions, 'style' | 'registrations'>;
+}
+
+export type DatafastProps = CheckoutProps | RegistrationProps;
+
+export function Datafast(props: DatafastProps) {
+  const {
+    checkoutId,
+    isTest = true,
+    callbackUrl,
+    config,
+    theme,
+    description = 'Ingresa los datos de tu tarjeta',
+    type = 'redirection',
+    action = 'checkout',
+    availableBrands = ['VISA', 'MASTER', 'AMEX'],
+    loadingTitle = 'Cargando formulario de pago',
+    loadingDescription = 'Esto puede tardar unos segundos.',
+    onResponsePayment,
+  } = props;
+
+  const checkoutOptions =
+    props.action === 'registration'
+      ? {
+          rememberCard: false,
+          rememberCardLabel: 'Recordar tarjeta para futuras compras',
+          rememberCardDescription: '',
+          amount: 0,
+          title: 'Registro de tarjeta',
+        }
+      : {
+          title: 'Información de pago',
+          rememberCard: props.rememberCard ?? false,
+          rememberCardLabel:
+            props.rememberCardLabel ?? 'Recordar tarjeta para futuras compras',
+          rememberCardDescription: props.rememberCardDescription ?? '',
+          amount: props.amount ?? 0,
+        };
+
+  const {
+    rememberCard,
+    rememberCardLabel,
+    rememberCardDescription,
+    amount,
+    title,
+  } = checkoutOptions;
   const iframeResponse = useRef<HTMLIFrameElement | null>(null);
   const [showCheckout, setShowCheckout] = useState<boolean>(true);
   const [showIframeResponse, setShowIframeResponse] = useState<boolean>(false);
@@ -307,7 +341,7 @@ export function Datafast({
 
   const setupScript = () => {
     const script = document.createElement('script');
-    script.src = getScriptUrl(isTest, checkoutId);
+    script.src = getScriptUrl(isTest, checkoutId, action);
     document.body.appendChild(script);
     return script;
   };

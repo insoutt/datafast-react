@@ -15,7 +15,6 @@ type PaymentButtonRenderProps = {
 };
 interface BasePaymentButtonProps extends VariantProps<typeof ButtonVariant> {
   url: string;
-  checkoutData: CheckoutData;
   publicToken: string;
   checkoutUrl: string;
   onError: (error: Error) => void;
@@ -25,11 +24,19 @@ interface BasePaymentButtonProps extends VariantProps<typeof ButtonVariant> {
 }
 
 interface StandardProps extends BasePaymentButtonProps {
-  type?: 'standard';
+  type?: 'checkout';
   onSuccess: (data: SuccessData) => void;
+  checkoutData: CheckoutData;
+
 }
 
-export type PaymentButtonProps = StandardProps;
+interface RegistrationProps extends BasePaymentButtonProps {
+  type?: 'registration';
+  onSuccess: (data: SuccessData) => void;
+  checkoutData: Omit<CheckoutData, 'cart'>;
+}
+
+export type PaymentButtonProps = StandardProps | RegistrationProps;
 
 export const PaymentButton = (props: PaymentButtonProps) => {
   const {
@@ -43,6 +50,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     publicToken,
     checkoutUrl,
     children,
+    type = 'checkout',
   } = props;
 
   const [isLoading, setIsLoading] = useState(false);
