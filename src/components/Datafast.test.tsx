@@ -20,15 +20,12 @@ describe('Datafast', () => {
 
   it('renders header and form with callback action', () => {
     const { getByText, container } = render(
-      <Datafast
-        {...baseProps}
-        title="Pago seguro"
-        description="Ingresa tu tarjeta"
-      />,
+      <Datafast {...baseProps} description="Ingresa tu tarjeta" />,
     );
 
-    expect(getByText('Pago seguro')).toBeTruthy();
+    expect(getByText('Información de pago')).toBeTruthy();
     expect(getByText('Ingresa tu tarjeta')).toBeTruthy();
+    expect(getByText('Seguro')).toBeTruthy();
 
     const form = container.querySelector('form.paymentWidgets');
     expect(form).not.toBeNull();
