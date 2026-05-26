@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.0
+
+### Minor Changes
+
+- a4cfd9e: Agregar soporte para guardar tarjeta
+
 ## 2.3.2
 
 ### Patch Changes
