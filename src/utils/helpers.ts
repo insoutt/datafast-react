@@ -2,9 +2,13 @@ import type { WpwlOptions } from '../types/wpwl.js';
 import { BASE_URL_PROD, BASE_URL_TEST } from './constants.js';
 import type { DatafastTheme, DatafastThemeColors } from './types.js';
 
-export const getScriptUrl = (isTest: boolean, checkoutId: string, action?: 'registration' | 'checkout') => {
+export const getScriptUrl = (
+  isTest: boolean,
+  checkoutId: string,
+  action?: 'registration' | 'checkout',
+) => {
   const baseUrl = isTest ? BASE_URL_TEST : BASE_URL_PROD;
-  return `${baseUrl}/v1/paymentWidgets.js?checkoutId=${checkoutId}${(action === 'registration') ? `/registration` : ''}`;
+  return `${baseUrl}/v1/paymentWidgets.js?checkoutId=${checkoutId}${action === 'registration' ? `/registration` : ''}`;
 };
 
 const THEME_TOKENS: Record<keyof DatafastThemeColors, string> = {

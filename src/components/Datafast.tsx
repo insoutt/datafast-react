@@ -39,7 +39,6 @@ interface CheckoutProps extends BaseDatafastProps {
   rememberCardLabel?: string;
   rememberCardDescription?: string;
   config?: Omit<WpwlOptions, 'style'>;
-
 }
 
 interface RegistrationProps extends BaseDatafastProps {

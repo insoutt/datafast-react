@@ -27,7 +27,6 @@ interface StandardProps extends BasePaymentButtonProps {
   type?: 'checkout';
   onSuccess: (data: SuccessData) => void;
   checkoutData: CheckoutData;
-
 }
 
 interface RegistrationProps extends BasePaymentButtonProps {
