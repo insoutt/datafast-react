@@ -2,7 +2,15 @@ import axios from 'axios';
 import type { CheckoutData } from '../utils/types.js';
 import { cva, type VariantProps } from 'class-variance-authority';
 import Spinner from '../icons/Spinner.js';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import CreditCard from '../icons/CreditCard.js';
 interface SuccessData {
@@ -55,7 +63,9 @@ export const PaymentButton = (props: PaymentButtonProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [sandboxFrameSrc, setSandboxFrameSrc] = useState<string | null>(null);
   const [iframeHeight, setIframeHeight] = useState<number | null>(null);
+  const [headerHeight, setHeaderHeight] = useState(32);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
   const handleIframeLoad = useCallback(() => {
@@ -65,14 +75,28 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
       resizeObserverRef.current?.disconnect();
       const observer = new ResizeObserver(() => {
-        setIframeHeight(body.scrollHeight);
+        const h = body.scrollHeight;
+        if (h > 0) setIframeHeight(h);
       });
       observer.observe(body);
       resizeObserverRef.current = observer;
     } catch {
-      // cross-origin — height remains null, iframe uses flex-1
+      // cross-origin — height remains null, iframe falls back to flex: 1 via inline style
     }
   }, []);
+
+  useEffect(() => {
+    return () => {
+      resizeObserverRef.current?.disconnect();
+      resizeObserverRef.current = null;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (headerRef.current) {
+      setHeaderHeight(headerRef.current.offsetHeight);
+    }
+  }, [sandboxFrameSrc]);
 
   const closeSandbox = useCallback(() => {
     resizeObserverRef.current?.disconnect();
@@ -80,7 +104,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     setSandboxFrameSrc(null);
     setIframeHeight(null);
     onClose?.();
-  }, []);
+  }, [onClose]);
 
   const openSandbox = useCallback(
     (data: { checkoutId: string }) => {
@@ -108,6 +132,13 @@ export const PaymentButton = (props: PaymentButtonProps) => {
       .finally(() => setIsLoading(false));
   };
 
+  const iframeStyle: CSSProperties = {
+    height: iframeHeight ? `${iframeHeight}px` : '100%',
+    flex: iframeHeight ? 'none' : 1,
+    maxHeight: `calc(95vh - ${headerHeight}px)`,
+    overflowY: 'auto',
+  };
+
   const sandboxModal =
     sandboxFrameSrc && typeof document !== 'undefined'
       ? createPortal(
@@ -122,7 +153,10 @@ export const PaymentButton = (props: PaymentButtonProps) => {
               className="df-relative df-flex df-w-full df-max-w-lg df-max-h-[95vh] df-flex-col df-overflow-hidden df-rounded-lg df-bg-white df-shadow-lg df-border df-border-white"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="df-flex df-items-center df-justify-end">
+              <div
+                ref={headerRef}
+                className="df-flex df-items-center df-justify-end"
+              >
                 <button
                   type="button"
                   onClick={closeSandbox}
@@ -137,7 +171,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
                 title="Checkout"
                 src={sandboxFrameSrc}
                 className="df-w-full df-border-0"
-                style={{ height: iframeHeight ? `${iframeHeight}px` : '100%', flex: iframeHeight ? 'none' : '1', maxHeight: 'calc(95vh - 2rem)', overflowY: 'auto' }}
+                style={iframeStyle}
                 allow="payment *"
                 onLoad={handleIframeLoad}
               />
