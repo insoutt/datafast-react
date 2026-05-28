@@ -93,6 +93,23 @@ export function Datafast(props: DatafastProps) {
   const hasDarkTheme = Boolean(theme?.dark);
   const isInline = type === 'inline';
 
+  // WPWL callbacks below close over props at mount time. Keep latest values in
+  // a ref so consumer-supplied callbacks and toggles reflect the current render.
+  const propsRef = useRef({
+    isInline,
+    config,
+    rememberCard,
+    rememberCardLabel,
+    rememberCardDescription,
+  });
+  propsRef.current = {
+    isInline,
+    config,
+    rememberCard,
+    rememberCardLabel,
+    rememberCardDescription,
+  };
+
   useEffect(() => {
     setConfig();
 
@@ -271,46 +288,60 @@ export function Datafast(props: DatafastProps) {
         const wpwlButton = wpwlFormCard?.querySelector('.wpwl-button');
         wpwlButton?.insertAdjacentHTML('beforebegin', datafastHtml);
 
-        if (rememberCard) {
-          // Remember card checkbox
-          const createRegistrationHtml = `
-              <div class="wpwl--remember-box">
-                  <div class="wpwl--header">
-                      <input id="remember" type="checkbox" name="createRegistration" class="wpwl--checkbox"/>
-                      <label class="wpwl--remember-label" for="remember">
-                          ${rememberCardLabel}
-                      </label>
-                  </div>
-                  <p class="wpwl--paragraph ${rememberCardDescription ? '' : 'df-hidden'}">
-                      ${rememberCardDescription}
-                  </p>
-              </div>
-          `;
-          const form = document.querySelector('form.wpwl-form-card');
-          // @ts-ignore
-          const button = form.querySelector('.wpwl-button');
-          button?.insertAdjacentHTML('beforebegin', createRegistrationHtml);
+        const {
+          rememberCard: latestRememberCard,
+          rememberCardLabel: latestLabel,
+          rememberCardDescription: latestDescription,
+        } = propsRef.current;
+
+        if (latestRememberCard) {
+          const box = document.createElement('div');
+          box.className = 'wpwl--remember-box';
+
+          const header = document.createElement('div');
+          header.className = 'wpwl--header';
+          const input = document.createElement('input');
+          input.id = 'remember';
+          input.type = 'checkbox';
+          input.name = 'createRegistration';
+          input.className = 'wpwl--checkbox';
+          const label = document.createElement('label');
+          label.className = 'wpwl--remember-label';
+          label.htmlFor = 'remember';
+          label.textContent = latestLabel;
+          header.appendChild(input);
+          header.appendChild(label);
+          box.appendChild(header);
+
+          const paragraph = document.createElement('p');
+          paragraph.className = `wpwl--paragraph${latestDescription ? '' : ' df-hidden'}`;
+          paragraph.textContent = latestDescription;
+          box.appendChild(paragraph);
+
+          if (wpwlButton?.parentNode) {
+            wpwlButton.parentNode.insertBefore(box, wpwlButton);
+          }
         }
 
-        config?.onReady?.(data);
+        propsRef.current.config?.onReady?.(data);
       },
       onLoadThreeDIframe: () => {
-        // @ts-ignore
-        if(isInline) {
+        if (propsRef.current.isInline) {
           setShowCheckout(false);
           setShowIframeResponse(true);
         }
-        config?.onLoadThreeDIframe?.();
+        propsRef.current.config?.onLoadThreeDIframe?.();
       },
       onAfterSubmit: () => {
         // State transitions: checkout-visible → iframe-visible (3DS) → response received.
         // Only flip iframe visibility in inline mode; redirection mode doesn't render an iframe.
-        if (isInline) setShowIframeResponse(true);
-        config?.onAfterSubmit?.();
+        if (propsRef.current.isInline) setShowIframeResponse(true);
+        propsRef.current.config?.onAfterSubmit?.();
       },
       onBeforeSubmitCard: (event: any) => {
-        if (config?.onBeforeSubmitCard) {
-          return config?.onBeforeSubmitCard(event);
+        const latestConfig = propsRef.current.config;
+        if (latestConfig?.onBeforeSubmitCard) {
+          return latestConfig.onBeforeSubmitCard(event);
         }
         // @ts-ignore
         if (document.querySelector('.wpwl-control-cardHolder')?.value === '') {
