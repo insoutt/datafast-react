@@ -1,11 +1,13 @@
 import axios from 'axios';
 import type { CheckoutData } from '../utils/types.js';
+import { DTF_ORIGIN } from '../utils/constants.js';
 import { cva, type VariantProps } from 'class-variance-authority';
 import Spinner from '../icons/Spinner.js';
 import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -59,35 +61,46 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     children,
   } = props;
 
+  const FALLBACK_HEIGHT = 600;
+
   const [isLoading, setIsLoading] = useState(false);
   const [sandboxFrameSrc, setSandboxFrameSrc] = useState<string | null>(null);
   const [iframeHeight, setIframeHeight] = useState<number | null>(null);
   const [headerHeight, setHeaderHeight] = useState(32);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+  const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const expectedOrigin = useMemo(() => {
+    try { return new URL(checkoutUrl).origin; } catch { return null; }
+  }, [checkoutUrl]);
+
+  useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      if (expectedOrigin && e.origin !== expectedOrigin) return;
+      if (e.data?.origin !== DTF_ORIGIN) return;
+      if (e.data?.status === 'resize' && typeof e.data?.data?.height === 'number') {
+        if (fallbackTimerRef.current) {
+          clearTimeout(fallbackTimerRef.current);
+          fallbackTimerRef.current = null;
+        }
+        setIframeHeight(e.data.data.height);
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [expectedOrigin]);
 
   const handleIframeLoad = useCallback(() => {
-    try {
-      const body = iframeRef.current?.contentDocument?.body;
-      if (!body) return;
-
-      resizeObserverRef.current?.disconnect();
-      const observer = new ResizeObserver(() => {
-        const h = body.scrollHeight;
-        if (h > 0) setIframeHeight(h);
-      });
-      observer.observe(body);
-      resizeObserverRef.current = observer;
-    } catch {
-      // cross-origin — height remains null, iframe falls back to flex: 1 via inline style
-    }
+    if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
+    fallbackTimerRef.current = setTimeout(() => {
+      setIframeHeight((h) => h ?? FALLBACK_HEIGHT);
+    }, 2000);
   }, []);
 
   useEffect(() => {
     return () => {
-      resizeObserverRef.current?.disconnect();
-      resizeObserverRef.current = null;
+      if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
     };
   }, []);
 
@@ -98,8 +111,10 @@ export const PaymentButton = (props: PaymentButtonProps) => {
   }, [sandboxFrameSrc]);
 
   const closeSandbox = useCallback(() => {
-    resizeObserverRef.current?.disconnect();
-    resizeObserverRef.current = null;
+    if (fallbackTimerRef.current) {
+      clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
     setSandboxFrameSrc(null);
     setIframeHeight(null);
     onClose?.();

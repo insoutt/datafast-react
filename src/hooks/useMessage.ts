@@ -55,10 +55,15 @@ export function useMessage() {
     );
   };
 
+  const sendHeight = (height = document.body.scrollHeight) => {
+    sendMessage('resize', { height });
+  };
+
   return {
     listenMessages,
     pingParent,
     onSucessTransaction,
     onErrorTransaction,
+    sendHeight,
   };
 }

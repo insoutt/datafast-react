@@ -52,7 +52,7 @@ export interface DatafastTheme extends DatafastThemeColors {
   dark?: DatafastThemeColors;
 }
 
-export type MessageStatus = 'success' | 'error' | 'ping';
+export type MessageStatus = 'success' | 'error' | 'ping' | 'resize';
 export interface Message {
   status: MessageStatus;
   data: Record<string, any>;
