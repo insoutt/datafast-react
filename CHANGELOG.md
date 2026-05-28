@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.2
+
+### Patch Changes
+
+- f3c30a6: Mostrar formulario 3DS
+
 ## 2.4.1
 
 ### Patch Changes
