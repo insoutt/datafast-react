@@ -23,6 +23,7 @@ interface BaseDatafastProps {
   theme?: DatafastTheme;
   loadingTitle?: string;
   loadingDescription?: string;
+  allowedOrigins?: string | string[];
   onResponsePayment?: (data: any) => void;
   onScriptError?: (error: Event | string) => void;
 }
@@ -56,6 +57,7 @@ export function Datafast(props: DatafastProps) {
     availableBrands = ['VISA', 'MASTER', 'AMEX'],
     loadingTitle = 'Cargando formulario de pago',
     loadingDescription = 'Esto puede tardar unos segundos.',
+    allowedOrigins,
     onResponsePayment,
     onScriptError,
   } = props;
@@ -192,8 +194,6 @@ export function Datafast(props: DatafastProps) {
           ccMethods: string[];
         }[],
       ) => {
-        console.log('ready DatafastBox');
-
         const cardHolderGroup = document.querySelector(
           '.wpwl-group-cardHolder',
         );
@@ -364,17 +364,21 @@ export function Datafast(props: DatafastProps) {
   };
 
   const handleResponsePayment = (data: any) => {
-    console.log('response payment', data);
     setShowCheckout(false);
     onResponsePayment?.(data);
   };
 
   const onMessage = (event: any) => {
+    if (allowedOrigins) {
+      const allowed = Array.isArray(allowedOrigins)
+        ? allowedOrigins
+        : [allowedOrigins];
+      if (!allowed.includes(event.origin)) return;
+    }
     if (
       event?.data?.origin === DTF_ORIGIN &&
       typeof event?.data?.status !== 'undefined'
     ) {
-      console.log('received from', event.data);
       handleResponsePayment(event.data);
     }
   };
@@ -395,7 +399,6 @@ export function Datafast(props: DatafastProps) {
 
   const onSubmit = (event: any) => {
     event?.preventDefault();
-    console.log('submit', event);
   };
 
   return (
