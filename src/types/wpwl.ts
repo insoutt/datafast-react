@@ -568,7 +568,6 @@ export type WpwlOptions = {
 
   /**
    * Triggers after the payment submission.
-   * @remarks Context (`this`) is the form.
    * @example
    * ```javascript
    * onAfterSubmit: function() {
