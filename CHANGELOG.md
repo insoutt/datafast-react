@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.3
+
+### Patch Changes
+
+- 2567438: Refactorizacion y mejoras en componentes
+
 ## 2.4.2
 
 ### Patch Changes
