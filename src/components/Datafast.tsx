@@ -350,7 +350,7 @@ export function Datafast(props: DatafastProps) {
     >
       {/* Checkout form */}
       {showCheckout && (
-        <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
+        <div className="dtf-card df-w-full df-max-w-lg">
           {/* Header */}
           <div className="dtf-divider df-border-b df-p-6">
             <div className="df-flex df-items-center df-justify-between">
