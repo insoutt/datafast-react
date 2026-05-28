@@ -57,7 +57,6 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     publicToken,
     checkoutUrl,
     children,
-    type = 'checkout',
   } = props;
 
   const [isLoading, setIsLoading] = useState(false);
