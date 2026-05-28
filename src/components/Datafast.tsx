@@ -130,27 +130,6 @@ export function Datafast(props: DatafastProps) {
       setShowIframeResponse(false);
       return;
     }
-
-    const iframe = iframeResponse.current;
-    if (!iframe) {
-      return;
-    }
-
-    let currentUrl = getIframeUrl(iframe);
-    setShowIframeResponse(Boolean(currentUrl));
-
-    const handleIframeLoad = () => {
-      const nextUrl = getIframeUrl(iframe);
-      if (!nextUrl || nextUrl === currentUrl) {
-        return;
-      }
-
-      currentUrl = nextUrl;
-      setShowIframeResponse(true);
-    };
-
-    iframe.addEventListener('load', handleIframeLoad);
-    return () => iframe.removeEventListener('load', handleIframeLoad);
   }, [type]);
 
   const getIframeUrl = (iframe: HTMLIFrameElement) => {
@@ -298,6 +277,17 @@ export function Datafast(props: DatafastProps) {
 
         config?.onReady?.(data);
       },
+      onLoadThreeDIframe: () => {
+        // @ts-ignore
+        console.log('onLoadThreeDIframe', this);
+        setShowIframeResponse(true);
+        config?.onLoadThreeDIframe?.();
+      },
+      onAfterSubmit: () => {
+        console.log('onAfterSubmit');
+        setShowIframeResponse(true);
+        config?.onAfterSubmit?.();
+      },
       onBeforeSubmitCard: (event: any) => {
         if (config?.onBeforeSubmitCard) {
           return config?.onBeforeSubmitCard(event);
@@ -319,7 +309,7 @@ export function Datafast(props: DatafastProps) {
           return true;
         }
       },
-    };
+    } as WpwlOptions;
   };
 
   const handleResponsePayment = (data: any) => {
@@ -355,6 +345,16 @@ export function Datafast(props: DatafastProps) {
       className={isDark ? 'dtf-root dtf-dark' : 'dtf-root'}
       style={buildThemeVars(theme) as CSSProperties}
     >
+      {/* Iframe response */}
+      {type === 'inline' && (
+        <div className={showIframeResponse ? 'df-block' : 'df-hidden'}>
+          <iframe
+            ref={iframeResponse}
+            name="wp_iframe_response"
+            id="wp_iframe_response"
+          ></iframe>
+        </div>
+      )}
       {/* Checkout form */}
       {showCheckout && (
         <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
@@ -399,16 +399,6 @@ export function Datafast(props: DatafastProps) {
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {type === 'inline' && (
-        <div className={showIframeResponse ? 'df-block' : 'df-hidden'}>
-          <iframe
-            ref={iframeResponse}
-            name="wp_iframe_response"
-            id="wp_iframe_response"
-          ></iframe>
         </div>
       )}
     </div>
