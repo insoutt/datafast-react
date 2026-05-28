@@ -37,6 +37,8 @@ Renderiza el formulario de pago de Datafast y carga el script remoto. Soporta mo
 | `loadingTitle`            | `string`                    | No        | `Cargando formulario de pago`           | Título del estado de carga.                                                                            |
 | `loadingDescription`      | `string`                    | No        | `Esto puede tardar unos segundos.`      | Descripción del estado de carga.                                                                       |
 | `onResponsePayment`       | `(data: any) => void`       | No        | —                                       | Callback cuando se recibe la respuesta del pago.                                                       |
+| `onScriptError`           | `(error: Event \| string) => void` | No | —                                       | Callback cuando falla la carga del script remoto de Datafast (red bloqueada, ad blockers, etc).        |
+| `action`                  | `'checkout' \| 'registration'` | No     | `checkout`                              | `checkout` para cobros normales; `registration` para guardar tarjeta sin cobrar.                       |
 | `isTest`                  | `boolean`                   | No        | `true`                                  | Usa el script de entorno de pruebas.                                                                   |
 
 #### Ejemplo mínimo
@@ -112,15 +114,19 @@ Botón que crea el checkout y devuelve `checkoutId` para renderizar el widget de
 
 #### Props
 
-| Prop           | Tipo                                                                       | Requerido | Default             | Descripción                                       |
-| -------------- | -------------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------- |
-| `url`          | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.            |
-| `checkoutData` | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend.  |
-| `onSuccess`    | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout. |
-| `onError`      | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout. |
-| `text`         | `string`                                                                   | No        | `Pagar con tarjeta` | Texto del botón por defecto.                      |
-| `variant`      | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                          |
-| `children`     | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                |
+| Prop           | Tipo                                                                       | Requerido | Default             | Descripción                                                                                              |
+| -------------- | -------------------------------------------------------------------------- | --------- | ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `url`          | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.                                                                   |
+| `publicToken`  | `string`                                                                   | Sí        | —                   | Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                      |
+| `checkoutUrl`  | `string`                                                                   | Sí        | —                   | URL del sandbox de pago a renderizar en el iframe. Debe contener `:id`, que se reemplaza por `checkoutId`. |
+| `checkoutData` | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.               |
+| `onSuccess`    | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout.                                                        |
+| `onError`      | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout.                                                        |
+| `onClose`      | `() => void`                                                               | No        | —                   | Se ejecuta cuando el usuario cierra el modal del checkout.                                               |
+| `type`         | `'checkout' \| 'registration'`                                             | No        | `checkout`          | `checkout` para cobros; `registration` para guardar tarjeta sin cobrar (omite `cart` en `checkoutData`). |
+| `text`         | `string`                                                                   | No        | `Pagar con tarjeta` | Texto del botón por defecto.                                                                             |
+| `variant`      | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                                                                                 |
+| `children`     | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                                                                       |
 
 `CheckoutData` incluye `customer` (datos del cliente) y `cart.items` (items del carrito).
 
@@ -147,6 +153,8 @@ function CheckoutExample() {
     <>
       <PaymentButton
         url="https://mi-backend.com/checkout"
+        publicToken="pk_..."
+        checkoutUrl="https://mi-sitio.com/pago/sandbox/:id"
         checkoutData={{
           customer: {
             givenName: 'Juan',
@@ -190,6 +198,8 @@ import { PaymentButton } from '@insoutt/datafast-react';
 
 <PaymentButton
   url="https://mi-backend.com/checkout"
+  publicToken="pk_..."
+  checkoutUrl="https://mi-sitio.com/pago/sandbox/:id"
   checkoutData={checkoutData}
   onSuccess={({ checkoutId }) => console.log('checkoutId', checkoutId)}
   onError={(error) => console.error(error)}
