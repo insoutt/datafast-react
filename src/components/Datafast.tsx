@@ -95,6 +95,7 @@ export function Datafast(props: DatafastProps) {
   const [isDark, setIsDark] = useState<boolean>(false);
 
   const hasDarkTheme = Boolean(theme?.dark);
+  const isInline = type === 'inline';
 
   useEffect(() => {
     setConfig();
@@ -156,7 +157,7 @@ export function Datafast(props: DatafastProps) {
       },
     };
 
-    if (type === 'inline') {
+    if (isInline) {
       defaultConfig.paymentTarget = 'wp_iframe_response';
       // Define que la página de respuesta (shopperResultUrl) se cargue en el iframe
       defaultConfig.shopperResultTarget = 'wp_iframe_response';
@@ -279,8 +280,10 @@ export function Datafast(props: DatafastProps) {
       },
       onLoadThreeDIframe: () => {
         // @ts-ignore
-        console.log('onLoadThreeDIframe', this);
-        setShowIframeResponse(true);
+        if(isInline) {
+          setShowCheckout(false);
+          setShowIframeResponse(true);
+        }
         config?.onLoadThreeDIframe?.();
       },
       onAfterSubmit: () => {
@@ -345,16 +348,6 @@ export function Datafast(props: DatafastProps) {
       className={isDark ? 'dtf-root dtf-dark' : 'dtf-root'}
       style={buildThemeVars(theme) as CSSProperties}
     >
-      {/* Iframe response */}
-      {type === 'inline' && (
-        <div className={showIframeResponse ? 'df-block' : 'df-hidden'}>
-          <iframe
-            ref={iframeResponse}
-            name="wp_iframe_response"
-            id="wp_iframe_response"
-          ></iframe>
-        </div>
-      )}
       {/* Checkout form */}
       {showCheckout && (
         <div className="dtf-card df-w-full df-max-w-lg df-rounded-lg df-border">
@@ -399,6 +392,17 @@ export function Datafast(props: DatafastProps) {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Iframe response */}
+      {isInline && (
+        <div className={showIframeResponse ? 'df-block' : 'df-hidden'}>
+          <iframe
+            ref={iframeResponse}
+            name="wp_iframe_response"
+            id="wp_iframe_response"
+          ></iframe>
         </div>
       )}
     </div>
