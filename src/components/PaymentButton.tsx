@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { CheckoutData } from '../utils/types.js';
 import { cva, type VariantProps } from 'class-variance-authority';
 import Spinner from '../icons/Spinner.js';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import CreditCard from '../icons/CreditCard.js';
 interface SuccessData {
@@ -54,9 +54,31 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [sandboxFrameSrc, setSandboxFrameSrc] = useState<string | null>(null);
+  const [iframeHeight, setIframeHeight] = useState<number | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const resizeObserverRef = useRef<ResizeObserver | null>(null);
+
+  const handleIframeLoad = useCallback(() => {
+    try {
+      const body = iframeRef.current?.contentDocument?.body;
+      if (!body) return;
+
+      resizeObserverRef.current?.disconnect();
+      const observer = new ResizeObserver(() => {
+        setIframeHeight(body.scrollHeight);
+      });
+      observer.observe(body);
+      resizeObserverRef.current = observer;
+    } catch {
+      // cross-origin — height remains null, iframe uses flex-1
+    }
+  }, []);
 
   const closeSandbox = useCallback(() => {
+    resizeObserverRef.current?.disconnect();
+    resizeObserverRef.current = null;
     setSandboxFrameSrc(null);
+    setIframeHeight(null);
     onClose?.();
   }, []);
 
@@ -97,7 +119,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
               role="dialog"
               aria-modal="true"
               aria-label="Checkout"
-              className="df-relative df-flex df-h-[95vh] df-w-full df-max-w-lg df-flex-col df-overflow-hidden df-rounded-lg df-bg-white df-shadow-lg df-border df-border-white"
+              className="df-relative df-flex df-w-full df-max-w-lg df-max-h-[95vh] df-flex-col df-overflow-hidden df-rounded-lg df-bg-white df-shadow-lg df-border df-border-white"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="df-flex df-items-center df-justify-end">
@@ -111,10 +133,13 @@ export const PaymentButton = (props: PaymentButtonProps) => {
                 </button>
               </div>
               <iframe
+                ref={iframeRef}
                 title="Checkout"
                 src={sandboxFrameSrc}
-                className="df-h-full df-w-full df-flex-1 df-border-0"
+                className="df-w-full df-border-0"
+                style={{ height: iframeHeight ? `${iframeHeight}px` : '100%', flex: iframeHeight ? 'none' : '1', maxHeight: 'calc(95vh - 2rem)', overflowY: 'auto' }}
                 allow="payment *"
+                onLoad={handleIframeLoad}
               />
             </div>
           </div>,
