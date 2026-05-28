@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PropsWithChildren,
-} from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import ShieldCheck from '../icons/ShieldCheck.js';
 import type { DatafastTheme } from '../utils/types.js';
 import {
@@ -18,7 +12,7 @@ import { LoadingState } from './LoadingState.js';
 import type { WpwlOptions } from '../types/wpwl.js';
 
 export type Brands = 'VISA' | 'MASTER' | 'AMEX' | 'DINERS' | 'DISCOVER';
-interface BaseDatafastProps extends PropsWithChildren {
+interface BaseDatafastProps {
   checkoutId: string;
   callbackUrl: string;
   isTest?: boolean;
@@ -30,6 +24,7 @@ interface BaseDatafastProps extends PropsWithChildren {
   loadingTitle?: string;
   loadingDescription?: string;
   onResponsePayment?: (data: any) => void;
+  onScriptError?: (error: Event | string) => void;
 }
 
 interface CheckoutProps extends BaseDatafastProps {
@@ -62,6 +57,7 @@ export function Datafast(props: DatafastProps) {
     loadingTitle = 'Cargando formulario de pago',
     loadingDescription = 'Esto puede tardar unos segundos.',
     onResponsePayment,
+    onScriptError,
   } = props;
 
   const checkoutOptions =
@@ -105,8 +101,10 @@ export function Datafast(props: DatafastProps) {
     window.addEventListener('message', onMessage, false);
 
     return () => {
-      script.remove();
+      script?.remove();
       window.removeEventListener('message', onMessage);
+      // @ts-ignore — clear global so a subsequent mount starts from a clean state
+      delete window.wpwlOptions;
     };
   }, []);
 
@@ -127,23 +125,8 @@ export function Datafast(props: DatafastProps) {
   }, [hasDarkTheme]);
 
   useEffect(() => {
-    if (type !== 'inline') {
-      setShowIframeResponse(false);
-      return;
-    }
-  }, [type]);
-
-  const getIframeUrl = (iframe: HTMLIFrameElement) => {
-    const normalizeUrl = (url?: string | null) =>
-      url && url !== 'about:blank' ? url : '';
-    const iframeSrc = normalizeUrl(iframe.getAttribute('src') || iframe.src);
-
-    try {
-      return normalizeUrl(iframe.contentWindow?.location.href) || iframeSrc;
-    } catch {
-      return iframeSrc;
-    }
-  };
+    if (!isInline) setShowIframeResponse(false);
+  }, [isInline]);
 
   const setConfig = () => {
     const defaultConfig: WpwlOptions = {
@@ -175,6 +158,12 @@ export function Datafast(props: DatafastProps) {
       ...config?.iframeStyles,
     };
 
+    // @ts-ignore
+    if (window.wpwlOptions) {
+      console.warn(
+        '[datafast-react] window.wpwlOptions is already set; another <Datafast> instance may be mounted. Only one instance is supported on the page at a time.',
+      );
+    }
     // @ts-ignore
     window.wpwlOptions = {
       ...customConfig,
@@ -228,21 +217,48 @@ export function Datafast(props: DatafastProps) {
             );
 
             if (checkbox && brand && details) {
-              checkbox.innerHTML =
-                `<div class="df-flex df-items-center df-gap-2">` +
-                checkbox.innerHTML +
-                `
-                <div class="df-flex df-h-10 df-w-16 df-ml-2 df-items-center df-justify-center df-rounded df-bg-white">
-                    ${brand.innerHTML}
-                </div>
-                <div>
-                  <div class="sm:df-truncate df-text-sm df-font-mono"><sup><span class="df-hidden df-sm:inline">**** ****</span> ****</sup> ${registrationNumber}</div>
-                  <div class="sm:df-truncate df-text-xs">
-                    <span>${holderName}</span>
-                    <span> - Vence ${expiryDate}</span>
-                  </div>
-                </div>
-              </div>`;
+              const wrapper = document.createElement('div');
+              wrapper.className = 'df-flex df-items-center df-gap-2';
+              while (checkbox.firstChild) {
+                wrapper.appendChild(checkbox.firstChild);
+              }
+
+              const brandBox = document.createElement('div');
+              brandBox.className =
+                'df-flex df-h-10 df-w-16 df-ml-2 df-items-center df-justify-center df-rounded df-bg-white';
+              while (brand.firstChild) {
+                brandBox.appendChild(brand.firstChild);
+              }
+              wrapper.appendChild(brandBox);
+
+              const info = document.createElement('div');
+
+              const numberRow = document.createElement('div');
+              numberRow.className = 'sm:df-truncate df-text-sm df-font-mono';
+              const sup = document.createElement('sup');
+              const maskedSpan = document.createElement('span');
+              maskedSpan.className = 'df-hidden df-sm:inline';
+              maskedSpan.textContent = '**** ****';
+              sup.appendChild(maskedSpan);
+              sup.appendChild(document.createTextNode(' ****'));
+              numberRow.appendChild(sup);
+              numberRow.appendChild(
+                document.createTextNode(` ${registrationNumber ?? ''}`),
+              );
+              info.appendChild(numberRow);
+
+              const meta = document.createElement('div');
+              meta.className = 'sm:df-truncate df-text-xs';
+              const holderSpan = document.createElement('span');
+              holderSpan.textContent = holderName ?? '';
+              const expirySpan = document.createElement('span');
+              expirySpan.textContent = ` - Vence ${expiryDate ?? ''}`;
+              meta.appendChild(holderSpan);
+              meta.appendChild(expirySpan);
+              info.appendChild(meta);
+
+              wrapper.appendChild(info);
+              checkbox.appendChild(wrapper);
               brand.remove();
               details.remove();
             }
@@ -287,8 +303,9 @@ export function Datafast(props: DatafastProps) {
         config?.onLoadThreeDIframe?.();
       },
       onAfterSubmit: () => {
-        console.log('onAfterSubmit');
-        setShowIframeResponse(true);
+        // State transitions: checkout-visible → iframe-visible (3DS) → response received.
+        // Only flip iframe visibility in inline mode; redirection mode doesn't render an iframe.
+        if (isInline) setShowIframeResponse(true);
         config?.onAfterSubmit?.();
       },
       onBeforeSubmitCard: (event: any) => {
@@ -332,8 +349,15 @@ export function Datafast(props: DatafastProps) {
   };
 
   const setupScript = () => {
+    const src = getScriptUrl(isTest, checkoutId, action);
+    const existing = document.querySelector(
+      `script[src="${src}"]`,
+    ) as HTMLScriptElement | null;
+    if (existing) return existing;
+
     const script = document.createElement('script');
-    script.src = getScriptUrl(isTest, checkoutId, action);
+    script.src = src;
+    script.onerror = (event) => onScriptError?.(event);
     document.body.appendChild(script);
     return script;
   };
