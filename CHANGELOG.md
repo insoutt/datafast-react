@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.4
+
+### Patch Changes
+
+- 1f4c59f: Mejoras en seguridad y de rendimiento
+
 ## 2.4.3
 
 ### Patch Changes
