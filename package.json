@@ -1,6 +1,6 @@
 {
   "name": "@insoutt/datafast-react",
-  "version": "2.4.4",
+  "version": "2.4.5",
   "description": "Componente de React para la pasarela de pagos Datafast",
   "keywords": [
     "react",

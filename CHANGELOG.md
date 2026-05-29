@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.5
+
+### Patch Changes
+
+- 607205c: Correccion en boton color primario
+
 ## 2.4.4
 
 ### Patch Changes
