@@ -241,7 +241,7 @@ const ButtonVariant = cva(
   {
     variants: {
       variant: {
-        primary: 'df-bg-primary df-text-white',
+        primary: 'df-bg-green-800 df-text-white',
         dark: 'df-bg-gray-800 df-text-white',
       },
       disabled: {
