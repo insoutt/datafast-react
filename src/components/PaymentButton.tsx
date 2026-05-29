@@ -178,7 +178,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
                 <button
                   type="button"
                   onClick={closeSandbox}
-                  className="df-flex df-h-8 df-w-8 df-items-center df-justify-center df-rounded-md df-text-gray-600 hover:df-bg-gray-100"
+                  className="df-flex df-size-8 df-border df-items-center df-justify-center df-rounded-md df-text-gray-600 hover:df-bg-gray-100 df-m-1"
                   aria-label="Cerrar"
                 >
                   x
