@@ -75,8 +75,19 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     try { return new URL(checkoutUrl).origin; } catch { return null; }
   }, [checkoutUrl]);
 
+  const closeSandbox = useCallback(() => {
+    if (fallbackTimerRef.current) {
+      clearTimeout(fallbackTimerRef.current);
+      fallbackTimerRef.current = null;
+    }
+    setSandboxFrameSrc(null);
+    setIframeHeight(null);
+    onClose?.();
+  }, [onClose]);
+
   useEffect(() => {
     const handler = (e: MessageEvent) => {
+      console.log('message handler', expectedOrigin, e.origin, e.data);
       if (expectedOrigin && e.origin !== expectedOrigin) return;
       if (e.data?.origin !== DTF_ORIGIN) return;
       if (e.data?.status === 'resize' && typeof e.data?.data?.height === 'number') {
@@ -86,10 +97,13 @@ export const PaymentButton = (props: PaymentButtonProps) => {
         }
         setIframeHeight(e.data.data.height);
       }
+      if (e.data?.status === 'close') {
+        closeSandbox();
+      }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [expectedOrigin]);
+  }, [expectedOrigin, closeSandbox]);
 
   const handleIframeLoad = useCallback(() => {
     if (fallbackTimerRef.current) clearTimeout(fallbackTimerRef.current);
@@ -109,16 +123,6 @@ export const PaymentButton = (props: PaymentButtonProps) => {
       setHeaderHeight(headerRef.current.offsetHeight);
     }
   }, [sandboxFrameSrc]);
-
-  const closeSandbox = useCallback(() => {
-    if (fallbackTimerRef.current) {
-      clearTimeout(fallbackTimerRef.current);
-      fallbackTimerRef.current = null;
-    }
-    setSandboxFrameSrc(null);
-    setIframeHeight(null);
-    onClose?.();
-  }, [onClose]);
 
   const openSandbox = useCallback(
     (data: { checkoutId: string }) => {

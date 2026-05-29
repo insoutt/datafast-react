@@ -42,10 +42,11 @@ export function useMessage() {
   };
 
   const sendMessage = (status: MessageStatus, data: Record<string, any>) => {
-    if (typeof window.parent?.postMessage === 'undefined') {
-      throw new Error('window.parent.postMessage is not defined');
+    const target = window.top ?? window.parent;
+    if (typeof target?.postMessage === 'undefined') {
+      throw new Error('window.top.postMessage is not defined');
     }
-    window.parent.postMessage(
+    target.postMessage(
       {
         status,
         data,
@@ -59,11 +60,16 @@ export function useMessage() {
     sendMessage('resize', { height });
   };
 
+  const sendClose = () => {
+    sendMessage('close', {});
+  };
+
   return {
     listenMessages,
     pingParent,
     onSucessTransaction,
     onErrorTransaction,
     sendHeight,
+    sendClose,
   };
 }
