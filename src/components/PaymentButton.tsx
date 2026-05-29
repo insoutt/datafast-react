@@ -72,7 +72,11 @@ export const PaymentButton = (props: PaymentButtonProps) => {
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const expectedOrigin = useMemo(() => {
-    try { return new URL(checkoutUrl).origin; } catch { return null; }
+    try {
+      return new URL(checkoutUrl).origin;
+    } catch {
+      return null;
+    }
   }, [checkoutUrl]);
 
   const closeSandbox = useCallback(() => {
@@ -90,7 +94,10 @@ export const PaymentButton = (props: PaymentButtonProps) => {
       console.log('message handler', expectedOrigin, e.origin, e.data);
       if (expectedOrigin && e.origin !== expectedOrigin) return;
       if (e.data?.origin !== DTF_ORIGIN) return;
-      if (e.data?.status === 'resize' && typeof e.data?.data?.height === 'number') {
+      if (
+        e.data?.status === 'resize' &&
+        typeof e.data?.data?.height === 'number'
+      ) {
         if (fallbackTimerRef.current) {
           clearTimeout(fallbackTimerRef.current);
           fallbackTimerRef.current = null;

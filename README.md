@@ -20,26 +20,26 @@ Renderiza el formulario de pago de Datafast y carga el script remoto. Soporta mo
 
 #### Props
 
-| Prop                      | Tipo                        | Requerido | Default                                 | Descripción                                                                                            |
-| ------------------------- | --------------------------- | --------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `checkoutId`              | `string`                    | Sí        | —                                       | ID de pago generado en el backend.                                                                     |
-| `callbackUrl`             | `string`                    | Sí        | —                                       | URL de retorno del pago. En modo `inline` se carga dentro del iframe.                                  |
-| `title`                   | `string`                    | No        | `Información de pago`                   | Título del encabezado.                                                                                 |
-| `description`             | `string`                    | No        | `Ingresa los datos de tu tarjeta`       | Texto descriptivo del encabezado.                                                                      |
-| `rememberCard`            | `boolean`                   | No        | `false`                                 | Muestra el checkbox para recordar tarjeta.                                                             |
-| `rememberCardLabel`       | `string`                    | No        | `Recordar tarjeta para futuras compras` | Etiqueta del checkbox de recordar tarjeta.                                                             |
-| `rememberCardDescription` | `string`                    | No        | `''`                                    | Texto de ayuda opcional debajo del checkbox de recordar tarjeta.                                       |
-| `amount`                  | `number`                    | No        | `0`                                     | Muestra el resumen “Total a pagar” cuando es mayor a 0.                                                |
-| `type`                    | `'redirection' \| 'inline'` | No        | `redirection`                           | Modo de respuesta del pago. `inline` muestra un iframe.                                                |
-| `availableBrands`         | `string[]`                  | No        | `['VISA','MASTER','AMEX']`              | Marcas de tarjeta disponibles para el widget.                                                          |
-| `theme`                   | `DatafastTheme`             | No        | —                                       | Personaliza los colores del componente. Ver [Personalización de colores](#personalización-de-colores). |
-| `config`                  | `Omit<WpwlOptions,'style'>` | No        | —                                       | Opciones avanzadas de WPWL (labels, callbacks como `onReady`/`onError`, etc).                          |
-| `loadingTitle`            | `string`                    | No        | `Cargando formulario de pago`           | Título del estado de carga.                                                                            |
-| `loadingDescription`      | `string`                    | No        | `Esto puede tardar unos segundos.`      | Descripción del estado de carga.                                                                       |
-| `onResponsePayment`       | `(data: any) => void`       | No        | —                                       | Callback cuando se recibe la respuesta del pago.                                                       |
-| `onScriptError`           | `(error: Event \| string) => void` | No | —                                       | Callback cuando falla la carga del script remoto de Datafast (red bloqueada, ad blockers, etc).        |
-| `action`                  | `'checkout' \| 'registration'` | No     | `checkout`                              | `checkout` para cobros normales; `registration` para guardar tarjeta sin cobrar.                       |
-| `isTest`                  | `boolean`                   | No        | `true`                                  | Usa el script de entorno de pruebas.                                                                   |
+| Prop                      | Tipo                               | Requerido | Default                                 | Descripción                                                                                            |
+| ------------------------- | ---------------------------------- | --------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `checkoutId`              | `string`                           | Sí        | —                                       | ID de pago generado en el backend.                                                                     |
+| `callbackUrl`             | `string`                           | Sí        | —                                       | URL de retorno del pago. En modo `inline` se carga dentro del iframe.                                  |
+| `title`                   | `string`                           | No        | `Información de pago`                   | Título del encabezado.                                                                                 |
+| `description`             | `string`                           | No        | `Ingresa los datos de tu tarjeta`       | Texto descriptivo del encabezado.                                                                      |
+| `rememberCard`            | `boolean`                          | No        | `false`                                 | Muestra el checkbox para recordar tarjeta.                                                             |
+| `rememberCardLabel`       | `string`                           | No        | `Recordar tarjeta para futuras compras` | Etiqueta del checkbox de recordar tarjeta.                                                             |
+| `rememberCardDescription` | `string`                           | No        | `''`                                    | Texto de ayuda opcional debajo del checkbox de recordar tarjeta.                                       |
+| `amount`                  | `number`                           | No        | `0`                                     | Muestra el resumen “Total a pagar” cuando es mayor a 0.                                                |
+| `type`                    | `'redirection' \| 'inline'`        | No        | `redirection`                           | Modo de respuesta del pago. `inline` muestra un iframe.                                                |
+| `availableBrands`         | `string[]`                         | No        | `['VISA','MASTER','AMEX']`              | Marcas de tarjeta disponibles para el widget.                                                          |
+| `theme`                   | `DatafastTheme`                    | No        | —                                       | Personaliza los colores del componente. Ver [Personalización de colores](#personalización-de-colores). |
+| `config`                  | `Omit<WpwlOptions,'style'>`        | No        | —                                       | Opciones avanzadas de WPWL (labels, callbacks como `onReady`/`onError`, etc).                          |
+| `loadingTitle`            | `string`                           | No        | `Cargando formulario de pago`           | Título del estado de carga.                                                                            |
+| `loadingDescription`      | `string`                           | No        | `Esto puede tardar unos segundos.`      | Descripción del estado de carga.                                                                       |
+| `onResponsePayment`       | `(data: any) => void`              | No        | —                                       | Callback cuando se recibe la respuesta del pago.                                                       |
+| `onScriptError`           | `(error: Event \| string) => void` | No        | —                                       | Callback cuando falla la carga del script remoto de Datafast (red bloqueada, ad blockers, etc).        |
+| `action`                  | `'checkout' \| 'registration'`     | No        | `checkout`                              | `checkout` para cobros normales; `registration` para guardar tarjeta sin cobrar.                       |
+| `isTest`                  | `boolean`                          | No        | `true`                                  | Usa el script de entorno de pruebas.                                                                   |
 
 #### Ejemplo mínimo
 
@@ -114,19 +114,19 @@ Botón que crea el checkout y devuelve `checkoutId` para renderizar el widget de
 
 #### Props
 
-| Prop           | Tipo                                                                       | Requerido | Default             | Descripción                                                                                              |
-| -------------- | -------------------------------------------------------------------------- | --------- | ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `url`          | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.                                                                   |
-| `publicToken`  | `string`                                                                   | Sí        | —                   | Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                      |
+| Prop           | Tipo                                                                       | Requerido | Default             | Descripción                                                                                                |
+| -------------- | -------------------------------------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `url`          | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.                                                                     |
+| `publicToken`  | `string`                                                                   | Sí        | —                   | Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                        |
 | `checkoutUrl`  | `string`                                                                   | Sí        | —                   | URL del sandbox de pago a renderizar en el iframe. Debe contener `:id`, que se reemplaza por `checkoutId`. |
-| `checkoutData` | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.               |
-| `onSuccess`    | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout.                                                        |
-| `onError`      | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout.                                                        |
-| `onClose`      | `() => void`                                                               | No        | —                   | Se ejecuta cuando el usuario cierra el modal del checkout.                                               |
-| `type`         | `'checkout' \| 'registration'`                                             | No        | `checkout`          | `checkout` para cobros; `registration` para guardar tarjeta sin cobrar (omite `cart` en `checkoutData`). |
-| `text`         | `string`                                                                   | No        | `Pagar con tarjeta` | Texto del botón por defecto.                                                                             |
-| `variant`      | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                                                                                 |
-| `children`     | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                                                                       |
+| `checkoutData` | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.                 |
+| `onSuccess`    | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout.                                                          |
+| `onError`      | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout.                                                          |
+| `onClose`      | `() => void`                                                               | No        | —                   | Se ejecuta cuando el usuario cierra el modal del checkout.                                                 |
+| `type`         | `'checkout' \| 'registration'`                                             | No        | `checkout`          | `checkout` para cobros; `registration` para guardar tarjeta sin cobrar (omite `cart` en `checkoutData`).   |
+| `text`         | `string`                                                                   | No        | `Pagar con tarjeta` | Texto del botón por defecto.                                                                               |
+| `variant`      | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                                                                                   |
+| `children`     | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                                                                         |
 
 `CheckoutData` incluye `customer` (datos del cliente) y `cart.items` (items del carrito).
 
