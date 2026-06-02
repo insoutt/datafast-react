@@ -36,6 +36,8 @@ interface BasePaymentButtonProps extends VariantProps<typeof ButtonVariant> {
 interface StandardProps extends BasePaymentButtonProps {
   type?: 'checkout';
   onSuccess: (data: SuccessData) => void;
+  onSuccessTransaction?: (data: Record<string, any>) => void;
+  onErrorTransaction?: (error: Record<string, any>) => void;
   checkoutData: CheckoutData;
 }
 
@@ -104,8 +106,13 @@ export const PaymentButton = (props: PaymentButtonProps) => {
         }
         setIframeHeight(e.data.data.height);
       }
+
       if (e.data?.status === 'close') {
         closeSandbox();
+      } else if (e.data?.status === 'success-transaction' && 'onSuccessTransaction' in props) {
+        props.onSuccessTransaction?.(e.data.data);
+      } else if (e.data?.status === 'error-transaction' && 'onErrorTransaction' in props) {
+        props.onErrorTransaction?.(e.data.data);
       }
     };
     window.addEventListener('message', handler);
