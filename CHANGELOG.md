@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.6
+
+### Patch Changes
+
+- 8eaf63c: Agregados eventos onSuccessTransaction y onErrorTransaction para verificar estado del pago
+
 ## 2.4.5
 
 ### Patch Changes
