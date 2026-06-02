@@ -109,9 +109,15 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
       if (e.data?.status === 'close') {
         closeSandbox();
-      } else if (e.data?.status === 'success-transaction' && 'onSuccessTransaction' in props) {
+      } else if (
+        e.data?.status === 'success-transaction' &&
+        'onSuccessTransaction' in props
+      ) {
         props.onSuccessTransaction?.(e.data.data);
-      } else if (e.data?.status === 'error-transaction' && 'onErrorTransaction' in props) {
+      } else if (
+        e.data?.status === 'error-transaction' &&
+        'onErrorTransaction' in props
+      ) {
         props.onErrorTransaction?.(e.data.data);
       }
     };
