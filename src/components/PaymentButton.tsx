@@ -72,6 +72,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const successHandledRef = useRef(false);
 
   const expectedOrigin = useMemo(() => {
     try {
@@ -113,7 +114,10 @@ export const PaymentButton = (props: PaymentButtonProps) => {
         e.data?.status === 'success-transaction' &&
         'onSuccessTransaction' in props
       ) {
-        props.onSuccessTransaction?.(e.data.data);
+        if (!successHandledRef.current) {
+          successHandledRef.current = true;
+          props.onSuccessTransaction?.(e.data.data);
+        }
       } else if (
         e.data?.status === 'error-transaction' &&
         'onErrorTransaction' in props
@@ -146,6 +150,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
   const openSandbox = useCallback(
     (data: { checkoutId: string }) => {
+      successHandledRef.current = false;
       setSandboxFrameSrc(checkoutUrl.replace(':id', data.checkoutId));
     },
     [checkoutUrl],
