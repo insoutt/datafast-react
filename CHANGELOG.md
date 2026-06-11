@@ -1,5 +1,11 @@
 # @insoutt/datafast-react
 
+## 2.4.7
+
+### Patch Changes
+
+- 3f41397: Corregir problema con eventos duplicados al realizar el pago
+
 ## 2.4.6
 
 ### Patch Changes
