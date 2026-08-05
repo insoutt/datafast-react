@@ -114,19 +114,22 @@ Botón que crea el checkout y devuelve `checkoutId` para renderizar el widget de
 
 #### Props
 
-| Prop           | Tipo                                                                       | Requerido | Default             | Descripción                                                                                                |
-| -------------- | -------------------------------------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `url`          | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.                                                                     |
-| `publicToken`  | `string`                                                                   | Sí        | —                   | Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                        |
-| `checkoutUrl`  | `string`                                                                   | Sí        | —                   | URL del sandbox de pago a renderizar en el iframe. Debe contener `:id`, que se reemplaza por `checkoutId`. |
-| `checkoutData` | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.                 |
-| `onSuccess`    | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout.                                                          |
-| `onError`      | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout.                                                          |
-| `onClose`      | `() => void`                                                               | No        | —                   | Se ejecuta cuando el usuario cierra el modal del checkout.                                                 |
-| `type`         | `'checkout' \| 'registration'`                                             | No        | `checkout`          | `checkout` para cobros; `registration` para guardar tarjeta sin cobrar (omite `cart` en `checkoutData`).   |
-| `text`         | `string`                                                                   | No        | `Pagar con tarjeta` | Texto del botón por defecto.                                                                               |
-| `variant`      | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                                                                                   |
-| `children`     | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                                                                         |
+| Prop                   | Tipo                                                                       | Requerido | Default             | Descripción                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------- | --------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `url`                  | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.                                                                     |
+| `publicToken`          | `string`                                                                   | Sí        | —                   | Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                        |
+| `checkoutUrl`          | `string`                                                                   | Sí        | —                   | URL del sandbox de pago a renderizar en el iframe. Debe contener `:id`, que se reemplaza por `checkoutId`. |
+| `checkoutData`         | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.                 |
+| `onSuccess`            | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout.                                                          |
+| `onError`              | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout.                                                          |
+| `onClose`              | `() => void`                                                               | No        | —                   | Se ejecuta cuando el usuario cierra el modal del checkout.                                                 |
+| `onSuccessTransaction` | `(data: SuccessTransactionData) => void`                                   | No        | —                   | Pago liquidado. Ver [Estados de la transacción](#estados-de-la-transacción).                               |
+| `onErrorTransaction`   | `(error: ErrorTransactionData) => void`                                    | No        | —                   | Rechazo real del emisor. Ver [Estados de la transacción](#estados-de-la-transacción).                      |
+| `onPendingTransaction` | `(data: PendingTransactionData) => void`                                   | No        | —                   | Pago **no liquidado**: ni éxito ni rechazo. Ver [Estados de la transacción](#estados-de-la-transacción).   |
+| `type`                 | `'checkout' \| 'registration'`                                             | No        | `checkout`          | `checkout` para cobros; `registration` para guardar tarjeta sin cobrar (omite `cart` en `checkoutData`).   |
+| `text`                 | `string`                                                                   | No        | `Pagar con tarjeta` | Texto del botón por defecto.                                                                               |
+| `variant`              | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                                                                                   |
+| `children`             | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                                                                         |
 
 `CheckoutData` incluye `customer` (datos del cliente) y `cart.items` (items del carrito).
 
@@ -191,6 +194,58 @@ function CheckoutExample() {
 }
 ```
 
+#### Estados de la transacción
+
+El resultado del pago llega al comercio por uno de tres callbacks. Sólo se
+entrega **uno** por checkout: los mensajes repetidos se descartan.
+
+| Callback               | Estado del pago                           | Qué debe hacer el comercio                                                |
+| ---------------------- | ----------------------------------------- | ------------------------------------------------------------------------- |
+| `onSuccessTransaction` | Liquidado.                                | Entregar el pedido.                                                       |
+| `onErrorTransaction`   | Rechazo real del emisor.                  | Marcar el pedido como rechazado.                                          |
+| `onPendingTransaction` | No liquidado: `in_review` o `unresolved`. | **Retener** el pedido. No rechazar, no reembolsar, nunca volver a cobrar. |
+
+`onPendingTransaction` recibe:
+
+```ts
+interface PendingTransactionData {
+  /** UUID de la transacción. Coincide con `data.id` del webhook que la resuelve. */
+  id: string;
+  status: 'in_review' | 'unresolved';
+  /** Mensaje para el usuario, ya localizado por la pasarela. */
+  message: string;
+}
+```
+
+- `in_review`: la tarjeta **sí** fue cobrada y un operador está revisando el pago.
+- `unresolved`: la pasarela no dio veredicto; la tarjeta **puede** haber sido cobrada.
+
+En ambos casos la resolución llega después por webhook (`transaction.succeeded`
+o `transaction.failed`), correlacionable por `id`. Los tres callbacks reciben
+`id`, así que conviene guardarlo junto al pedido para conciliar el webhook.
+
+Si llega un `pending-transaction` y no se definió `onPendingTransaction`, el
+paquete emite un `console.warn` en desarrollo y no dispara ningún callback: el
+modal queda abierto en lugar de reportar un falso rechazo.
+
+```tsx
+<PaymentButton
+  // ...
+  onSuccessTransaction={({ id }) => marcarPagado(id)}
+  onErrorTransaction={({ id }) => marcarRechazado(id)}
+  onPendingTransaction={({ id, status, message }) => {
+    retenerPedido(id, status); // esperar el webhook, no volver a cobrar
+    mostrarMensaje(message);
+  }}
+/>
+```
+
+##### Sin actualizar a 2.5.0
+
+En versiones `2.4.x` estos estados llegaban como `onErrorTransaction` con
+`code: 'in_review'`. Si no se puede actualizar, ese caso debe tratarse como
+"retener y esperar el webhook", nunca como rechazo.
+
 #### Ejemplo botón de pagos personalizado
 
 ```tsx
@@ -215,6 +270,32 @@ import { PaymentButton } from '@insoutt/datafast-react';
   )}
 </PaymentButton>;
 ```
+
+## Hooks
+
+### useMessage
+
+Se usa **dentro del iframe de checkout** para comunicar el resultado a la página
+del comercio.
+
+```tsx
+const {
+  onSuccessTransaction, // pago liquidado
+  onErrorTransaction, // rechazo real del emisor
+  onPendingTransaction, // no liquidado: in_review | unresolved
+  sendHeight,
+  sendClose,
+  pingParent,
+} = useMessage({ targetOrigin: 'https://mi-sitio.com' });
+
+onPendingTransaction({ id, status: 'in_review', message });
+```
+
+- Los tres callbacks de resultado deben incluir `id` (UUID de la transacción).
+- `targetOrigin` es opcional (default `'*'`); fijarlo al origen del comercio
+  evita que el payload viaje a cualquier página que embeba el iframe.
+- `onSucessTransaction` (sin la segunda `s`) fue eliminado: usar
+  `onSuccessTransaction`.
 
 ## Contact
 

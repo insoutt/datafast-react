@@ -1,5 +1,10 @@
 import axios from 'axios';
-import type { CheckoutData } from '../utils/types.js';
+import type {
+  CheckoutData,
+  ErrorTransactionData,
+  PendingTransactionData,
+  SuccessTransactionData,
+} from '../utils/types.js';
 import { DTF_ORIGIN } from '../utils/constants.js';
 import { cva, type VariantProps } from 'class-variance-authority';
 import Spinner from '../icons/Spinner.js';
@@ -36,8 +41,17 @@ interface BasePaymentButtonProps extends VariantProps<typeof ButtonVariant> {
 interface StandardProps extends BasePaymentButtonProps {
   type?: 'checkout';
   onSuccess: (data: SuccessData) => void;
-  onSuccessTransaction?: (data: Record<string, any>) => void;
-  onErrorTransaction?: (error: Record<string, any>) => void;
+  /** Pago liquidado. */
+  onSuccessTransaction?: (data: SuccessTransactionData) => void;
+  /** Rechazo real del emisor: el pedido puede marcarse como rechazado. */
+  onErrorTransaction?: (error: ErrorTransactionData) => void;
+  /**
+   * Pago no liquidado (`in_review` o `unresolved`): ni éxito ni rechazo.
+   * Retener el pedido, nunca volver a cobrar y esperar el webhook que lo
+   * resuelva (`transaction.succeeded` / `transaction.failed`), correlacionado
+   * por `data.id`.
+   */
+  onPendingTransaction?: (data: PendingTransactionData) => void;
   checkoutData: CheckoutData;
 }
 
@@ -48,6 +62,33 @@ interface RegistrationProps extends BasePaymentButtonProps {
 }
 
 export type PaymentButtonProps = StandardProps | RegistrationProps;
+
+/**
+ * Vista de las props que entregan un resultado de transacción. `RegistrationProps`
+ * no define ninguna, por eso todas son opcionales.
+ */
+type TransactionHandlers = Partial<
+  Pick<
+    StandardProps,
+    'onSuccessTransaction' | 'onErrorTransaction' | 'onPendingTransaction'
+  >
+>;
+
+const TRANSACTION_STATUSES = [
+  'success-transaction',
+  'error-transaction',
+  'pending-transaction',
+];
+
+const warnMissingPendingHandler = () => {
+  if ((globalThis as any)?.process?.env?.NODE_ENV === 'production') return;
+  console.warn(
+    '[datafast-react] Se recibió un mensaje "pending-transaction" pero no se ' +
+      'definió la prop onPendingTransaction. El pago no está liquidado: no es ' +
+      'un rechazo ni un cobro confirmado. Sin ese handler el modal queda ' +
+      'abierto y el pedido no se retiene. Ver README > PaymentButton.',
+  );
+};
 
 export const PaymentButton = (props: PaymentButtonProps) => {
   const {
@@ -72,11 +113,26 @@ export const PaymentButton = (props: PaymentButtonProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const fallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const successHandledRef = useRef(false);
+  /**
+   * Un checkout sólo entrega un resultado. Cubre los tres tipos para que un
+   * re-render del iframe no dispare el handler del comercio dos veces.
+   */
+  const outcomeHandledRef = useRef(false);
+  const pendingWarnedRef = useRef(false);
+  /** Evita que el listener quede capturando props de la primera renderización. */
+  const propsRef = useRef(props);
+  propsRef.current = props;
 
+  /**
+   * Origen del que se aceptan mensajes. `checkoutUrl` puede ser relativo
+   * (sandbox en el mismo origen), así que se resuelve contra la página actual
+   * en lugar de quedar en `null` y desactivar la validación.
+   */
   const expectedOrigin = useMemo(() => {
     try {
-      return new URL(checkoutUrl).origin;
+      const base =
+        typeof window !== 'undefined' ? window.location.href : undefined;
+      return new URL(checkoutUrl, base).origin;
     } catch {
       return null;
     }
@@ -94,7 +150,6 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      console.log('message handler', expectedOrigin, e.origin, e.data);
       if (expectedOrigin && e.origin !== expectedOrigin) return;
       if (e.data?.origin !== DTF_ORIGIN) return;
       if (
@@ -110,19 +165,40 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
       if (e.data?.status === 'close') {
         closeSandbox();
-      } else if (
-        e.data?.status === 'success-transaction' &&
-        'onSuccessTransaction' in props
+        return;
+      }
+
+      if (!TRANSACTION_STATUSES.includes(e.data?.status)) return;
+
+      const handlers = propsRef.current as TransactionHandlers;
+
+      if (
+        e.data.status === 'pending-transaction' &&
+        !handlers.onPendingTransaction
       ) {
-        if (!successHandledRef.current) {
-          successHandledRef.current = true;
-          props.onSuccessTransaction?.(e.data.data);
+        if (!pendingWarnedRef.current) {
+          pendingWarnedRef.current = true;
+          warnMissingPendingHandler();
         }
-      } else if (
-        e.data?.status === 'error-transaction' &&
-        'onErrorTransaction' in props
-      ) {
-        props.onErrorTransaction?.(e.data.data);
+        return;
+      }
+
+      // Un checkout entrega un único resultado; los repetidos se descartan.
+      // El guard se consume sólo cuando el handler existe y se invoca: un
+      // estado sin handler no debe agotar el único resultado del checkout.
+      if (outcomeHandledRef.current) return;
+
+      if (e.data.status === 'success-transaction') {
+        if (!handlers.onSuccessTransaction) return;
+        outcomeHandledRef.current = true;
+        handlers.onSuccessTransaction(e.data.data);
+      } else if (e.data.status === 'error-transaction') {
+        if (!handlers.onErrorTransaction) return;
+        outcomeHandledRef.current = true;
+        handlers.onErrorTransaction(e.data.data);
+      } else if (handlers.onPendingTransaction) {
+        outcomeHandledRef.current = true;
+        handlers.onPendingTransaction(e.data.data);
       }
     };
     window.addEventListener('message', handler);
@@ -150,7 +226,8 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
   const openSandbox = useCallback(
     (data: { checkoutId: string }) => {
-      successHandledRef.current = false;
+      outcomeHandledRef.current = false;
+      pendingWarnedRef.current = false;
       setSandboxFrameSrc(checkoutUrl.replace(':id', data.checkoutId));
     },
     [checkoutUrl],
