@@ -63,6 +63,17 @@ interface RegistrationProps extends BasePaymentButtonProps {
 
 export type PaymentButtonProps = StandardProps | RegistrationProps;
 
+/**
+ * Vista de las props que entregan un resultado de transacción. `RegistrationProps`
+ * no define ninguna, por eso todas son opcionales.
+ */
+type TransactionHandlers = Partial<
+  Pick<
+    StandardProps,
+    'onSuccessTransaction' | 'onErrorTransaction' | 'onPendingTransaction'
+  >
+>;
+
 const TRANSACTION_STATUSES = [
   'success-transaction',
   'error-transaction',
@@ -112,9 +123,16 @@ export const PaymentButton = (props: PaymentButtonProps) => {
   const propsRef = useRef(props);
   propsRef.current = props;
 
+  /**
+   * Origen del que se aceptan mensajes. `checkoutUrl` puede ser relativo
+   * (sandbox en el mismo origen), así que se resuelve contra la página actual
+   * en lugar de quedar en `null` y desactivar la validación.
+   */
   const expectedOrigin = useMemo(() => {
     try {
-      return new URL(checkoutUrl).origin;
+      const base =
+        typeof window !== 'undefined' ? window.location.href : undefined;
+      return new URL(checkoutUrl, base).origin;
     } catch {
       return null;
     }
@@ -152,14 +170,11 @@ export const PaymentButton = (props: PaymentButtonProps) => {
 
       if (!TRANSACTION_STATUSES.includes(e.data?.status)) return;
 
-      const currentProps = propsRef.current;
+      const handlers = propsRef.current as TransactionHandlers;
 
       if (
         e.data.status === 'pending-transaction' &&
-        !(
-          'onPendingTransaction' in currentProps &&
-          currentProps.onPendingTransaction
-        )
+        !handlers.onPendingTransaction
       ) {
         if (!pendingWarnedRef.current) {
           pendingWarnedRef.current = true;
@@ -169,21 +184,21 @@ export const PaymentButton = (props: PaymentButtonProps) => {
       }
 
       // Un checkout entrega un único resultado; los repetidos se descartan.
+      // El guard se consume sólo cuando el handler existe y se invoca: un
+      // estado sin handler no debe agotar el único resultado del checkout.
       if (outcomeHandledRef.current) return;
-      outcomeHandledRef.current = true;
 
-      if (
-        e.data.status === 'success-transaction' &&
-        'onSuccessTransaction' in currentProps
-      ) {
-        currentProps.onSuccessTransaction?.(e.data.data);
-      } else if (
-        e.data.status === 'error-transaction' &&
-        'onErrorTransaction' in currentProps
-      ) {
-        currentProps.onErrorTransaction?.(e.data.data);
-      } else if (e.data.status === 'pending-transaction') {
-        (currentProps as StandardProps).onPendingTransaction?.(e.data.data);
+      if (e.data.status === 'success-transaction') {
+        if (!handlers.onSuccessTransaction) return;
+        outcomeHandledRef.current = true;
+        handlers.onSuccessTransaction(e.data.data);
+      } else if (e.data.status === 'error-transaction') {
+        if (!handlers.onErrorTransaction) return;
+        outcomeHandledRef.current = true;
+        handlers.onErrorTransaction(e.data.data);
+      } else if (handlers.onPendingTransaction) {
+        outcomeHandledRef.current = true;
+        handlers.onPendingTransaction(e.data.data);
       }
     };
     window.addEventListener('message', handler);

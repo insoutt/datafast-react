@@ -246,6 +246,82 @@ describe('PaymentButton transaction messages', () => {
     expect(onPendingTransaction).not.toHaveBeenCalled();
   });
 
+  it('does not consume the outcome guard when no handler is defined', () => {
+    const onErrorTransaction = vi.fn();
+    renderButton({ onErrorTransaction });
+
+    // Sin onSuccessTransaction: el mensaje no se entrega y no debe agotar el
+    // único resultado del checkout.
+    postMessage('success-transaction', { id: 'tx_1' });
+    postMessage('error-transaction', { id: 'tx_1', code: '800.100.100' });
+
+    expect(onErrorTransaction).toHaveBeenCalledWith({
+      id: 'tx_1',
+      code: '800.100.100',
+    });
+  });
+
+  it('delivers an outcome again after a new checkout is opened', async () => {
+    const onErrorTransaction = vi.fn();
+
+    vi.mocked(axios.post)
+      .mockResolvedValueOnce({ data: { data: { id: 'checkout_1' } } } as any)
+      .mockResolvedValueOnce({ data: { data: { id: 'checkout_2' } } } as any);
+
+    const { getByRole } = renderButton({ onErrorTransaction });
+    const button = getByRole('button', { name: /pagar con tarjeta/i });
+
+    fireEvent.click(button);
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    postMessage('error-transaction', { id: 'tx_1', code: '800.100.100' });
+    expect(onErrorTransaction).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button);
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+    postMessage('error-transaction', { id: 'tx_2', code: '800.100.100' });
+
+    expect(onErrorTransaction).toHaveBeenCalledTimes(2);
+    expect(onErrorTransaction).toHaveBeenLastCalledWith({
+      id: 'tx_2',
+      code: '800.100.100',
+    });
+  });
+
+  it('ignores an unknown status', () => {
+    const onSuccessTransaction = vi.fn();
+    const onErrorTransaction = vi.fn();
+    const onPendingTransaction = vi.fn();
+    renderButton({
+      onSuccessTransaction,
+      onErrorTransaction,
+      onPendingTransaction,
+    });
+
+    postMessage('refunded-transaction', { id: 'tx_1' });
+
+    expect(onSuccessTransaction).not.toHaveBeenCalled();
+    expect(onErrorTransaction).not.toHaveBeenCalled();
+    expect(onPendingTransaction).not.toHaveBeenCalled();
+  });
+
+  it('ignores messages that do not carry the datafast origin marker', () => {
+    const onSuccessTransaction = vi.fn();
+    renderButton({ onSuccessTransaction });
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin,
+        data: {
+          status: 'success-transaction',
+          data: { id: 'tx_1' },
+          origin: 'other-widget',
+        },
+      }),
+    );
+
+    expect(onSuccessTransaction).not.toHaveBeenCalled();
+  });
+
   it('ignores messages from an unexpected origin', () => {
     const onPendingTransaction = vi.fn();
     renderButton({ onPendingTransaction });
@@ -262,5 +338,25 @@ describe('PaymentButton transaction messages', () => {
     );
 
     expect(onPendingTransaction).not.toHaveBeenCalled();
+  });
+
+  it('validates the origin when checkoutUrl is relative', () => {
+    const onPendingTransaction = vi.fn();
+    renderButton({ checkoutUrl: '/checkout/:id', onPendingTransaction });
+
+    const data = { id: 'tx_1', status: 'in_review' };
+    const dispatch = (messageOrigin: string) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: messageOrigin,
+          data: { status: 'pending-transaction', data, origin: DTF_ORIGIN },
+        }),
+      );
+
+    dispatch('https://evil.example.com');
+    expect(onPendingTransaction).not.toHaveBeenCalled();
+
+    dispatch(window.location.origin);
+    expect(onPendingTransaction).toHaveBeenCalledWith(data);
   });
 });

@@ -10,7 +10,8 @@ Agregado el estado `pending-transaction` para pagos no liquidados
 - `useMessage` expone `onPendingTransaction` y `onSuccessTransaction` (reemplaza a `onSucessTransaction`, eliminado).
 - `useMessage(options)` acepta `targetOrigin` para no publicar el payload con `'*'`.
 - Los tres resultados de transacción incluyen `id` para correlacionar el webhook que los resuelve.
-- Sólo se entrega un resultado por checkout: `error-transaction` y `pending-transaction` ya no pueden dispararse dos veces (antes sólo `success-transaction` estaba protegido).
+- Sólo se entrega un resultado por checkout: `error-transaction` y `pending-transaction` ya no pueden dispararse dos veces (antes sólo `success-transaction` estaba protegido). El límite se consume únicamente cuando el handler existe y se invoca, así un estado sin handler no descarta el resultado siguiente.
+- La validación de origen falla cerrado. `checkoutUrl` relativo (sandbox en el mismo origen) se resuelve contra la página actual en lugar de desactivar la comprobación; si no se puede determinar un origen esperado, no se acepta ningún mensaje.
 - El listener de mensajes usa las props actuales en lugar de las capturadas en la primera renderización.
 - Se emite un `console.warn` en desarrollo si llega `pending-transaction` y no se definió `onPendingTransaction`.
 - Nuevos tipos exportados: `PendingTransactionData`, `PendingTransactionStatus`, `SuccessTransactionData`, `ErrorTransactionData`, `TransactionData`, `MessageStatus`, `UseMessageOptions`.
