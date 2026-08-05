@@ -3,5 +3,14 @@ export {
   PaymentButton,
   type PaymentButtonProps,
 } from './components/PaymentButton.js';
-export { useMessage } from './hooks/useMessage.js';
-export type { DatafastTheme, DatafastThemeColors } from './utils/types.js';
+export { useMessage, type UseMessageOptions } from './hooks/useMessage.js';
+export type {
+  DatafastTheme,
+  DatafastThemeColors,
+  ErrorTransactionData,
+  MessageStatus,
+  PendingTransactionData,
+  PendingTransactionStatus,
+  SuccessTransactionData,
+  TransactionData,
+} from './utils/types.js';

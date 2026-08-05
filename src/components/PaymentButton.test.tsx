@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { PaymentButton } from './PaymentButton.js';
 import { getScriptUrl } from '../utils/helpers.js';
+import { DTF_ORIGIN } from '../utils/constants.js';
 
 vi.mock('axios', () => ({
   default: { post: vi.fn() },
@@ -146,5 +147,120 @@ describe('PaymentButton', () => {
       expect(onError).toHaveBeenCalledWith(error);
     });
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('PaymentButton transaction messages', () => {
+  const checkoutUrl = 'https://sandbox.example.com/checkout/:id';
+  const origin = 'https://sandbox.example.com';
+
+  const postMessage = (status: string, data: Record<string, any>) => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin,
+        data: { status, data, origin: DTF_ORIGIN },
+      }),
+    );
+  };
+
+  const renderButton = (props: Record<string, any> = {}) =>
+    render(
+      <PaymentButton
+        url="https://api.example.com/checkout"
+        checkoutUrl={checkoutUrl}
+        publicToken="public_test_token"
+        checkoutData={checkoutData}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+        {...props}
+      />,
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('routes pending-transaction to onPendingTransaction', () => {
+    const onPendingTransaction = vi.fn();
+    const onErrorTransaction = vi.fn();
+    renderButton({ onPendingTransaction, onErrorTransaction });
+
+    const data = {
+      id: 'b1f0c2de-0000-4000-8000-000000000001',
+      status: 'in_review',
+      message: 'Tu pago está en revisión.',
+    };
+    postMessage('pending-transaction', data);
+
+    expect(onPendingTransaction).toHaveBeenCalledWith(data);
+    expect(onErrorTransaction).not.toHaveBeenCalled();
+  });
+
+  it('does not report a pending transaction as an error', () => {
+    const onErrorTransaction = vi.fn();
+    const onSuccessTransaction = vi.fn();
+    renderButton({ onErrorTransaction, onSuccessTransaction });
+
+    postMessage('pending-transaction', {
+      id: 'b1f0c2de-0000-4000-8000-000000000002',
+      status: 'unresolved',
+      message: 'No pudimos confirmar el pago.',
+    });
+
+    expect(onErrorTransaction).not.toHaveBeenCalled();
+    expect(onSuccessTransaction).not.toHaveBeenCalled();
+  });
+
+  it('warns once when a pending message arrives without a handler', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    renderButton({ onErrorTransaction: vi.fn() });
+
+    postMessage('pending-transaction', { id: 'x', status: 'in_review' });
+    postMessage('pending-transaction', { id: 'x', status: 'in_review' });
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('onPendingTransaction');
+    warn.mockRestore();
+  });
+
+  it('delivers only the first terminal outcome', () => {
+    const onErrorTransaction = vi.fn();
+    const onSuccessTransaction = vi.fn();
+    const onPendingTransaction = vi.fn();
+    renderButton({
+      onErrorTransaction,
+      onSuccessTransaction,
+      onPendingTransaction,
+    });
+
+    postMessage('error-transaction', { id: 'tx_1', code: '800.100.100' });
+    postMessage('error-transaction', { id: 'tx_1', code: '800.100.100' });
+    postMessage('success-transaction', { id: 'tx_1' });
+    postMessage('pending-transaction', { id: 'tx_1', status: 'in_review' });
+
+    expect(onErrorTransaction).toHaveBeenCalledTimes(1);
+    expect(onSuccessTransaction).not.toHaveBeenCalled();
+    expect(onPendingTransaction).not.toHaveBeenCalled();
+  });
+
+  it('ignores messages from an unexpected origin', () => {
+    const onPendingTransaction = vi.fn();
+    renderButton({ onPendingTransaction });
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://evil.example.com',
+        data: {
+          status: 'pending-transaction',
+          data: { id: 'tx_1', status: 'in_review' },
+          origin: DTF_ORIGIN,
+        },
+      }),
+    );
+
+    expect(onPendingTransaction).not.toHaveBeenCalled();
   });
 });
