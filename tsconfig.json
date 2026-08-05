@@ -20,5 +20,12 @@
     "declarationMap": true
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
-  "exclude": ["dist", "node_modules", "postcss.config.js", "tailwind.config.js"]
+  "exclude": [
+    "dist",
+    "node_modules",
+    "postcss.config.js",
+    "tailwind.config.js",
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ]
 }
