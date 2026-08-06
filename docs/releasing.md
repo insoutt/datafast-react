@@ -2,7 +2,8 @@
 
 La publicación en npm está automatizada con
 [Changesets](https://github.com/changesets/changesets) y GitHub Actions.
-Nadie publica desde su máquina.
+En el flujo normal nadie publica desde su máquina; hacerlo a mano queda sólo
+para la recuperación descrita más abajo.
 
 ## Flujo normal
 
@@ -53,17 +54,24 @@ Es el caso esperado para docs, tests o cambios de CI.
   publicar.
 - `.changeset/config.json` tiene `commit: false`: `yarn changeset` ya no
   commitea solo, lo haces tú.
-- `yarn local-release` sigue existiendo como salida de emergencia si Actions
-  está caído. Ahora commitea el bump de versión él mismo antes de publicar, y
-  publica sin provenance. Si el script falla después de que el commit ya se
-  hizo, la versión queda commiteada: recupera con `yarn release`, no
-  reintentando `yarn local-release`, que aborta en el `git commit` porque ya
-  no hay nada que commitear.
 - No mergees otros PRs mientras el merge de `chore: version packages` está
-  publicando: si otro merge con changeset se cuela en medio, GitHub puede
-  cancelar la ejecución pendiente y saltarse la publicación. Si detectas una
-  publicación saltada de esta forma, vuelve a lanzar el workflow `Release` a
-  mano desde la pestaña Actions (`workflow_dispatch`).
+  publicando. GitHub guarda **una sola** ejecución pendiente por grupo de
+  concurrencia, así que un tercer merge expulsa de la cola a la que iba a
+  publicar y esa publicación nunca llega a correr. Cómo recuperar depende de si
+  el merge que la expulsó traía changeset:
+  - **Sin changeset:** relanza `Release` a mano desde la pestaña Actions
+    (`workflow_dispatch` sobre `main`). Esa ejecución no ve changesets
+    pendientes, va directa a publicar y recupera la versión saltada.
+  - **Con changeset:** relanzar **no** arregla nada. La ejecución manual ve los
+    changesets pendientes, vuelve a la rama de versionado y abre otro PR
+    `chore: version packages` que sube la versión otra vez. La versión saltada
+    conserva su sección en el `CHANGELOG.md` pero se queda sin publicar en npm,
+    sin tag y sin Release. Dos salidas: publicarla a mano desde el commit de su
+    merge (`git checkout <sha> && yarn release`, que publica sin provenance;
+    después crea el tag y la Release desde la UI), o darla por perdida y
+    mergear el nuevo PR de versión, que publica el siguiente número.
+
+  Un merge queue en `main` cierra esta ventana del todo.
 
 ## Si falla
 
