@@ -21,6 +21,7 @@ jobs:
     name: Version PR or publish
     needs: ci
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: write # push the version commit and git tags, create the GitHub Release
       pull-requests: write # open and update the "Version Packages" PR

@@ -55,7 +55,10 @@ Es el caso esperado para docs, tests o cambios de CI.
   commitea solo, lo haces tú.
 - `yarn local-release` sigue existiendo como salida de emergencia si Actions
   está caído. Ahora commitea el bump de versión él mismo antes de publicar, y
-  publica sin provenance.
+  publica sin provenance. Si el script falla después de que el commit ya se
+  hizo, la versión queda commiteada: recupera con `yarn release`, no
+  reintentando `yarn local-release`, que aborta en el `git commit` porque ya
+  no hay nada que commitear.
 - No mergees otros PRs mientras el merge de `chore: version packages` está
   publicando: si otro merge con changeset se cuela en medio, GitHub puede
   cancelar la ejecución pendiente y saltarse la publicación. Si detectas una
@@ -70,4 +73,4 @@ Es el caso esperado para docs, tests o cambios de CI.
 | `ENEEDAUTH`                                     | Falta `registry-url` o el secret                                          | Revisa `.github/workflows/release.yml`                                                                             |
 | No aparece el PR de versión                     | Falta el permiso de crear PRs                                             | Activa el ajuste de Actions descrito arriba                                                                        |
 | `check-format` falla tras versionar             | CHANGELOG sin formatear                                                   | `yarn version-packages` ya corre Prettier; ejecútalo de nuevo                                                      |
-| publicado en npm pero sin tag ni GitHub Release | El re-run no lo repara: `changeset publish` omite la versión ya publicada | Crear el tag a mano (`git tag v3.0.1 <sha> -m v3.0.1 && git push origin v3.0.1`) y publicar la Release desde la UI |
+| publicado en npm pero sin tag ni GitHub Release | El re-run no lo repara: `changeset publish` omite la versión ya publicada | Crear el tag a mano (`git tag vX.Y.Z <sha> -m vX.Y.Z && git push origin vX.Y.Z`) y publicar la Release desde la UI |
