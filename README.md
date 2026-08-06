@@ -327,3 +327,7 @@ onPendingTransaction({ id, status: 'in_review', message });
 - Sitio Web: [elvisfernando.com](https://elvisfernando.com)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
+
+## Publicación
+
+El proceso de release está automatizado. Ver [docs/releasing.md](docs/releasing.md).
