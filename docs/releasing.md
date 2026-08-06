@@ -41,6 +41,9 @@ Es el caso esperado para docs, tests o cambios de CI.
 - Ajuste del repositorio: _Settings → Actions → General → Allow GitHub Actions
   to create and approve pull requests_ debe estar activado, si no el PR de
   versión no se puede crear.
+- Provenance requiere que el repositorio siga siendo público y que el job
+  `release` mantenga `id-token: write`; si el repositorio pasa a privado, la
+  publicación falla.
 
 ## Detalles que sorprenden
 
@@ -51,13 +54,20 @@ Es el caso esperado para docs, tests o cambios de CI.
 - `.changeset/config.json` tiene `commit: false`: `yarn changeset` ya no
   commitea solo, lo haces tú.
 - `yarn local-release` sigue existiendo como salida de emergencia si Actions
-  está caído. Publica sin provenance.
+  está caído. Ahora commitea el bump de versión él mismo antes de publicar, y
+  publica sin provenance.
+- No mergees otros PRs mientras el merge de `chore: version packages` está
+  publicando: si otro merge con changeset se cuela en medio, GitHub puede
+  cancelar la ejecución pendiente y saltarse la publicación. Si detectas una
+  publicación saltada de esta forma, vuelve a lanzar el workflow `Release` a
+  mano desde la pestaña Actions (`workflow_dispatch`).
 
 ## Si falla
 
-| Síntoma                             | Causa                            | Arreglo                                                       |
-| ----------------------------------- | -------------------------------- | ------------------------------------------------------------- |
-| `EOTP` al publicar                  | Token clásico con 2FA            | Genera un token granular y `gh secret set NPM_TOKEN`          |
-| `ENEEDAUTH`                         | Falta `registry-url` o el secret | Revisa `.github/workflows/release.yml`                        |
-| No aparece el PR de versión         | Falta el permiso de crear PRs    | Activa el ajuste de Actions descrito arriba                   |
-| `check-format` falla tras versionar | CHANGELOG sin formatear          | `yarn version-packages` ya corre Prettier; ejecútalo de nuevo |
+| Síntoma                                         | Causa                                                                     | Arreglo                                                                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `EOTP` al publicar                              | Token clásico con 2FA                                                     | Genera un token granular y `gh secret set NPM_TOKEN`                                                               |
+| `ENEEDAUTH`                                     | Falta `registry-url` o el secret                                          | Revisa `.github/workflows/release.yml`                                                                             |
+| No aparece el PR de versión                     | Falta el permiso de crear PRs                                             | Activa el ajuste de Actions descrito arriba                                                                        |
+| `check-format` falla tras versionar             | CHANGELOG sin formatear                                                   | `yarn version-packages` ya corre Prettier; ejecútalo de nuevo                                                      |
+| publicado en npm pero sin tag ni GitHub Release | El re-run no lo repara: `changeset publish` omite la versión ya publicada | Crear el tag a mano (`git tag v3.0.1 <sha> -m v3.0.1 && git push origin v3.0.1`) y publicar la Release desde la UI |

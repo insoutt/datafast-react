@@ -31,7 +31,7 @@
     "ci": "npm run build && npm run check-format && npm run test",
     "version-packages": "changeset version && prettier --write .",
     "release": "changeset publish",
-    "local-release": "changeset version && changeset publish",
+    "local-release": "changeset version && git add package.json CHANGELOG.md .changeset && git commit -m 'chore: version packages' && changeset publish",
     "prepublishOnly": "npm run ci"
   },
   "devDependencies": {
