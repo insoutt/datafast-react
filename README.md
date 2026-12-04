@@ -116,10 +116,11 @@ Botón que crea el checkout y devuelve `checkoutId` para renderizar el widget de
 
 | Prop                   | Tipo                                                                       | Requerido | Default             | Descripción                                                                                                                                                               |
 | ---------------------- | -------------------------------------------------------------------------- | --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`                  | `string`                                                                   | Sí        | —                   | Endpoint backend que crea el checkout.                                                                                                                                    |
-| `publicToken`          | `string`                                                                   | Sí        | —                   | Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                                                                                       |
+| `createCheckout`       | `() => Promise<{ checkoutId: string }>`                                    | Sí\*      | —                   | Crea el checkout (normalmente con una llamada a tu backend) y devuelve su id. Ver [Crear el checkout desde tu backend](#crear-el-checkout-desde-tu-backend).              |
+| `url`                  | `string`                                                                   | Sí\*      | —                   | **Deprecado**, usa `createCheckout`. Endpoint backend que crea el checkout.                                                                                               |
+| `publicToken`          | `string`                                                                   | Sí\*      | —                   | **Deprecado**, usa `createCheckout`. Token público enviado como `Authorization: Bearer` al backend al crear el checkout.                                                  |
 | `checkoutUrl`          | `string`                                                                   | Sí        | —                   | URL del sandbox de pago a renderizar en el iframe. Debe contener `:id`, que se reemplaza por `checkoutId`. Su origen es el único aceptado para los mensajes del checkout. |
-| `checkoutData`         | `CheckoutData`                                                             | Sí        | —                   | Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.                                                                                |
+| `checkoutData`         | `CheckoutData`                                                             | Sí\*      | —                   | **Deprecado**, usa `createCheckout`. Datos del cliente y carrito enviados al backend. En `type='registration'` se omite `cart`.                                           |
 | `onSuccess`            | `(data: { checkoutId: string; }) => void`                                  | Sí        | —                   | Se ejecuta cuando el backend retorna el checkout.                                                                                                                         |
 | `onError`              | `(error: Error) => void`                                                   | Sí        | —                   | Se ejecuta cuando falla la creación del checkout.                                                                                                                         |
 | `onClose`              | `() => void`                                                               | No        | —                   | Se ejecuta cuando el usuario cierra el modal del checkout.                                                                                                                |
@@ -131,7 +132,45 @@ Botón que crea el checkout y devuelve `checkoutId` para renderizar el widget de
 | `variant`              | `'primary' \| 'dark'`                                                      | No        | `primary`           | Estilo visual del botón.                                                                                                                                                  |
 | `children`             | `(props: { isLoading: boolean; createCheckout: () => void }) => ReactNode` | No        | —                   | Render-prop para UI personalizado.                                                                                                                                        |
 
+\* Pasa `createCheckout`, o bien `url` + `publicToken` + `checkoutData` (deprecado). TypeScript exige uno de los dos modos y no acepta ambos a la vez.
+
 `CheckoutData` incluye `customer` (datos del cliente) y `cart.items` (items del carrito).
+
+##### Crear el checkout desde tu backend
+
+Con `url` y `publicToken` el navegador hace el `POST` que crea el checkout: el
+token viaja en el bundle y el cliente decide el monto que envía. Lo recomendable
+es que tu backend cree el checkout con una credencial secreta que nunca llega al
+navegador, y que el navegador sólo reciba el `checkoutId`.
+
+`createCheckout` es la función que hace esa llamada. El botón la invoca en cada
+clic (cada clic crea un checkout nuevo), muestra el spinner mientras la promesa
+está pendiente, abre el iframe con el `checkoutId` devuelto y llama a
+`onSuccess({ checkoutId })`. Si la promesa se rechaza, se llama a `onError` con
+el error y no se abre el iframe.
+
+```tsx
+<PaymentButton
+  checkoutUrl="https://mi-sitio.com/pago/sandbox/:id"
+  createCheckout={async () => {
+    const res = await fetch('/api/checkout', {
+      method: 'POST',
+      credentials: 'include', // sesión del usuario, sin token en el navegador
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId }),
+    });
+    if (!res.ok) throw new Error(`No se pudo crear el checkout: ${res.status}`);
+    const { checkoutId } = await res.json();
+    return { checkoutId };
+  }}
+  onSuccess={({ checkoutId }) => setCheckoutId(checkoutId)}
+  onError={(error) => console.error(error)}
+/>
+```
+
+`url`, `publicToken` y `checkoutData` siguen funcionando en 3.x igual que en
+3.0.1, pero están deprecados y se eliminarán en 4.0. Al usarlos, el paquete
+emite un único `console.warn` en desarrollo.
 
 ##### Validación de origen
 
@@ -148,7 +187,7 @@ Si el iframe redirige a otro dominio (3DS del emisor, dominio de la pasarela) y
 el resultado se publica desde ahí, el mensaje se descarta. `useMessage` debe
 ejecutarse en una página servida desde el origen de `checkoutUrl`.
 
-Para que `PaymentButton` funcione correctamente, el backend debe responder un JSON usando la siguiente estructura:
+Si usas `url` (deprecado), para que `PaymentButton` funcione correctamente el backend debe responder un JSON usando la siguiente estructura:
 
 ```json
 {
@@ -170,30 +209,8 @@ function CheckoutExample() {
   return (
     <>
       <PaymentButton
-        url="https://mi-backend.com/checkout"
-        publicToken="pk_..."
         checkoutUrl="https://mi-sitio.com/pago/sandbox/:id"
-        checkoutData={{
-          customer: {
-            givenName: 'Juan',
-            surname: 'Pérez',
-            email: 'juan@mail.com',
-            phone: '0999999999',
-            identificationDocId: '0102030405',
-          },
-          cart: {
-            items: [
-              {
-                name: 'Producto A',
-                description: 'Descripción',
-                val_base0: 0,
-                val_baseimp: 19.99,
-                val_iva: 2.4,
-                quantity: 1,
-              },
-            ],
-          },
-        }}
+        createCheckout={crearCheckoutEnMiBackend} // () => Promise<{ checkoutId }>
         onSuccess={({ checkoutId }) => setCheckoutId(checkoutId)}
         onError={(error) => console.error(error)}
       />
@@ -268,10 +285,8 @@ En versiones `2.x` estos estados llegaban como `onErrorTransaction` con
 import { PaymentButton } from '@insoutt/datafast-react';
 
 <PaymentButton
-  url="https://mi-backend.com/checkout"
-  publicToken="pk_..."
   checkoutUrl="https://mi-sitio.com/pago/sandbox/:id"
-  checkoutData={checkoutData}
+  createCheckout={crearCheckoutEnMiBackend}
   onSuccess={({ checkoutId }) => console.log('checkoutId', checkoutId)}
   onError={(error) => console.error(error)}
 >

@@ -29,8 +29,6 @@ type PaymentButtonRenderProps = {
   createCheckout: () => void;
 };
 interface BasePaymentButtonProps extends VariantProps<typeof ButtonVariant> {
-  url: string;
-  publicToken: string;
   checkoutUrl: string;
   onError: (error: Error) => void;
   onClose?: () => void;
@@ -38,7 +36,29 @@ interface BasePaymentButtonProps extends VariantProps<typeof ButtonVariant> {
   children?: (props: PaymentButtonRenderProps) => ReactNode;
 }
 
-interface StandardProps extends BasePaymentButtonProps {
+/** El backend del comercio crea el checkout; el navegador sólo recibe su id. */
+interface InjectedCheckout {
+  createCheckout: () => Promise<{ checkoutId: string }>;
+  /** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+  url?: never;
+  /** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+  publicToken?: never;
+  /** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+  checkoutData?: never;
+}
+
+/** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+interface LegacyCheckout<T> {
+  createCheckout?: undefined;
+  /** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+  url: string;
+  /** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+  publicToken: string;
+  /** @deprecated Usa `createCheckout`. Se elimina en 4.0. */
+  checkoutData: T;
+}
+
+interface StandardBaseProps extends BasePaymentButtonProps {
   type?: 'checkout';
   onSuccess: (data: SuccessData) => void;
   /** Pago liquidado. */
@@ -52,14 +72,18 @@ interface StandardProps extends BasePaymentButtonProps {
    * por `data.id`.
    */
   onPendingTransaction?: (data: PendingTransactionData) => void;
-  checkoutData: CheckoutData;
 }
 
-interface RegistrationProps extends BasePaymentButtonProps {
+type StandardProps = StandardBaseProps &
+  (InjectedCheckout | LegacyCheckout<CheckoutData>);
+
+interface RegistrationBaseProps extends BasePaymentButtonProps {
   type?: 'registration';
   onSuccess: (data: SuccessData) => void;
-  checkoutData: Omit<CheckoutData, 'cart'>;
 }
+
+type RegistrationProps = RegistrationBaseProps &
+  (InjectedCheckout | LegacyCheckout<Omit<CheckoutData, 'cart'>>);
 
 export type PaymentButtonProps = StandardProps | RegistrationProps;
 
@@ -90,16 +114,22 @@ const warnMissingPendingHandler = () => {
   );
 };
 
+const warnDeprecatedRequest = () => {
+  if ((globalThis as any)?.process?.env?.NODE_ENV === 'production') return;
+  console.warn(
+    '[datafast-react] Las props url y publicToken están deprecadas y se ' +
+      'eliminan en 4.0: usa createCheckout para crear el checkout desde tu ' +
+      'backend. Ver https://github.com/insoutt/datafast-react#crear-el-checkout-desde-tu-backend',
+  );
+};
+
 export const PaymentButton = (props: PaymentButtonProps) => {
   const {
-    url,
-    checkoutData,
     onError,
     text = 'Pagar con tarjeta',
     variant,
     onClose,
     onSuccess,
-    publicToken,
     checkoutUrl,
     children,
   } = props;
@@ -119,6 +149,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
    */
   const outcomeHandledRef = useRef(false);
   const pendingWarnedRef = useRef(false);
+  const deprecationWarnedRef = useRef(false);
   /** Evita que el listener quede capturando props de la primera renderización. */
   const propsRef = useRef(props);
   propsRef.current = props;
@@ -233,18 +264,27 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     [checkoutUrl],
   );
 
-  const createCheckout = () => {
+  const startCheckout = () => {
     setIsLoading(true);
-    axios
-      .post(url, checkoutData, {
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-          Authorization: `Bearer ${publicToken}`,
-        },
-      })
-      .then((response) => {
-        const checkoutId = response.data.data.id as string;
+    if (!props.createCheckout && !deprecationWarnedRef.current) {
+      deprecationWarnedRef.current = true;
+      warnDeprecatedRequest();
+    }
+    const request = props.createCheckout
+      ? props.createCheckout()
+      : axios
+          .post(props.url, props.checkoutData, {
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              Authorization: `Bearer ${props.publicToken}`,
+            },
+          })
+          .then((response) => ({
+            checkoutId: response.data.data.id as string,
+          }));
+    request
+      .then(({ checkoutId }) => {
         openSandbox({ checkoutId });
         onSuccess({ checkoutId });
       })
@@ -307,7 +347,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
         {sandboxModal}
         {children({
           isLoading,
-          createCheckout,
+          createCheckout: startCheckout,
         })}
       </>
     );
@@ -317,7 +357,7 @@ export const PaymentButton = (props: PaymentButtonProps) => {
     <>
       {sandboxModal}
       <button
-        onClick={createCheckout}
+        onClick={startCheckout}
         className={ButtonVariant({ variant, disabled: isLoading })}
       >
         {isLoading ? (

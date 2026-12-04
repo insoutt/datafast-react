@@ -148,6 +148,137 @@ describe('PaymentButton', () => {
     });
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('uses the injected createCheckout instead of posting', async () => {
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const createCheckout = vi.fn().mockResolvedValue({ checkoutId: 'inj_1' });
+
+    const { getByRole } = render(
+      <PaymentButton
+        checkoutUrl="https://sandbox.example.com/checkout/:id"
+        createCheckout={createCheckout}
+        onSuccess={onSuccess}
+        onError={onError}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /pagar con tarjeta/i }));
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledWith({ checkoutId: 'inj_1' });
+    });
+    expect(createCheckout).toHaveBeenCalledTimes(1);
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(
+      'https://sandbox.example.com/checkout/inj_1',
+    );
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('calls onError when the injected createCheckout rejects', async () => {
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
+    const error = new Error('Unauthorized');
+    const createCheckout = vi.fn().mockRejectedValue(error);
+
+    const { getByRole } = render(
+      <PaymentButton
+        checkoutUrl="https://sandbox.example.com/checkout/:id"
+        createCheckout={createCheckout}
+        onSuccess={onSuccess}
+        onError={onError}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /pagar con tarjeta/i }));
+
+    await waitFor(() => {
+      expect(onError).toHaveBeenCalledWith(error);
+    });
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('shows the spinner while the injected createCheckout is pending', async () => {
+    let resolveCheckout: ((value: { checkoutId: string }) => void) | undefined;
+    const createCheckout = vi.fn(
+      () =>
+        new Promise<{ checkoutId: string }>((resolve) => {
+          resolveCheckout = resolve;
+        }),
+    );
+
+    const { container, getByRole } = render(
+      <PaymentButton
+        checkoutUrl="https://sandbox.example.com/checkout/:id"
+        createCheckout={createCheckout}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /pagar con tarjeta/i }));
+
+    expect(container.querySelector('svg.df-animate-spin')).not.toBeNull();
+
+    resolveCheckout?.({ checkoutId: 'inj_2' });
+
+    await waitFor(() => {
+      expect(container.querySelector('svg.df-animate-spin')).toBeNull();
+    });
+  });
+
+  it('warns once in development when url/publicToken are used', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.mocked(axios.post)
+      .mockResolvedValueOnce({ data: { data: { id: 'checkout_1' } } } as any)
+      .mockResolvedValueOnce({ data: { data: { id: 'checkout_2' } } } as any);
+
+    const { getByRole } = render(
+      <PaymentButton
+        url="https://api.example.com/checkout"
+        checkoutUrl="https://sandbox.example.com/checkout/:id"
+        publicToken="public_test_token"
+        checkoutData={checkoutData}
+        onSuccess={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    const button = getByRole('button', { name: /pagar con tarjeta/i });
+
+    fireEvent.click(button);
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(1));
+    fireEvent.click(button);
+    await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('createCheckout');
+    expect(warn.mock.calls[0]?.[0]).toContain(
+      'https://github.com/insoutt/datafast-react#crear-el-checkout-desde-tu-backend',
+    );
+    warn.mockRestore();
+  });
+
+  it('does not warn when createCheckout is injected', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onSuccess = vi.fn();
+
+    const { getByRole } = render(
+      <PaymentButton
+        checkoutUrl="https://sandbox.example.com/checkout/:id"
+        createCheckout={() => Promise.resolve({ checkoutId: 'inj_3' })}
+        onSuccess={onSuccess}
+        onError={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /pagar con tarjeta/i }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
 });
 
 describe('PaymentButton transaction messages', () => {
@@ -280,6 +411,44 @@ describe('PaymentButton transaction messages', () => {
     await waitFor(() => expect(axios.post).toHaveBeenCalledTimes(2));
     postMessage('error-transaction', { id: 'tx_2', code: '800.100.100' });
 
+    expect(onErrorTransaction).toHaveBeenCalledTimes(2);
+    expect(onErrorTransaction).toHaveBeenLastCalledWith({
+      id: 'tx_2',
+      code: '800.100.100',
+    });
+  });
+
+  it('delivers an outcome again after a second injected checkout', async () => {
+    const onErrorTransaction = vi.fn();
+    const createCheckout = vi
+      .fn()
+      .mockResolvedValueOnce({ checkoutId: 'inj_1' })
+      .mockResolvedValueOnce({ checkoutId: 'inj_2' });
+    const onSuccess = vi.fn();
+
+    const { getByRole } = render(
+      <PaymentButton
+        checkoutUrl={checkoutUrl}
+        createCheckout={createCheckout}
+        onSuccess={onSuccess}
+        onError={vi.fn()}
+        onErrorTransaction={onErrorTransaction}
+      />,
+    );
+    const button = getByRole('button', { name: /pagar con tarjeta/i });
+
+    fireEvent.click(button);
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    postMessage('error-transaction', { id: 'tx_1', code: '800.100.100' });
+    expect(onErrorTransaction).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button);
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(2));
+    postMessage('error-transaction', { id: 'tx_2', code: '800.100.100' });
+
+    expect(createCheckout).toHaveBeenCalledTimes(2);
+    expect(axios.post).not.toHaveBeenCalled();
+    expect(onSuccess).toHaveBeenLastCalledWith({ checkoutId: 'inj_2' });
     expect(onErrorTransaction).toHaveBeenCalledTimes(2);
     expect(onErrorTransaction).toHaveBeenLastCalledWith({
       id: 'tx_2',
